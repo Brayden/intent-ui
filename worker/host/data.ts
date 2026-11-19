@@ -1,4 +1,5 @@
 import type { HostBlock } from "../../shared/api";
+import type { RouteParams } from "../../shared/route";
 import type { SourceResult, Workspace } from "../../shared/spec";
 import { runSources } from "../data/sources";
 
@@ -7,11 +8,11 @@ function asWorkspace(block: HostBlock): Workspace {
   return { specVersion: 0, catalogVersion: "kumo@2.17", pages: {}, blocks: {}, sources: Object.fromEntries(block.sources.map((source) => [source.id, source])) };
 }
 
-/** Runs the sources a host block reads; results keyed by input alias. */
-export async function runHostSources(block: HostBlock): Promise<Record<string, SourceResult>> {
+/** Runs the sources a host block reads (the host's route params are `$route` in their args); results keyed by input alias. */
+export async function runHostSources(block: HostBlock, route: RouteParams = {}): Promise<Record<string, SourceResult>> {
   const entries = Object.entries(block.inputs);
   if (entries.length === 0) return {};
-  const results = await runSources(asWorkspace(block), [...new Set(entries.map(([, id]) => id))]);
+  const results = await runSources(asWorkspace(block), [...new Set(entries.map(([, id]) => id))], route);
   return Object.fromEntries(entries.map(([alias, id]) => [alias, results[id]!]));
 }
 

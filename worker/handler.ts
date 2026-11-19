@@ -31,7 +31,7 @@ import {
   type Params,
 } from "./routes/workspaces";
 
-import { getHostPatches, postHostData, postHostEdit, putHostPatches } from "./routes/host";
+import { getHostPatches, postHostData, postHostEdit, putHostPatches, resolveHostRoute } from "./routes/host";
 
 /*
  * The Intent UI server: every API route behind one fetch handler that a Cloudflare Worker mounts
@@ -76,6 +76,7 @@ const routes: Route[] = [
   ["PUT", "/api/host/patches", putHostPatches],
   ["POST", "/api/host/edit", postHostEdit],
   ["POST", "/api/host/data", postHostData],
+  ["POST", "/api/host/routes", resolveHostRoute],
   ["GET", "/api/workspaces/:id/document", getDocument],
   ["POST", "/api/workspaces/:id/changes", postChange],
   ["POST", "/api/workspaces/:id/templates", putTemplate],

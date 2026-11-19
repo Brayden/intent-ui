@@ -1,6 +1,7 @@
 import { Toasty } from "@cloudflare/kumo/components/toast";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { HostPatch, HostPatchesResponse } from "../../../shared/api";
+import type { RouteParams } from "../../../shared/route";
 import { api, setApiBase } from "../../../src/lib/api";
 import { CommandShortcutProvider, OPEN_COMMAND_MENU_EVENT, type ShortcutSetting } from "../../../src/features/command";
 import { ComponentBindingsProvider, type CatalogComponent } from "../../../src/features/renderer";
@@ -31,9 +32,17 @@ type IntentUIProviderProps = {
    * any combination like "mod+shift+k" or "alt+i", or false to rely on `openCommandMenu()`.
    */
   shortcut?: ShortcutSetting;
+  /**
+   * The route params in the current URL, e.g. `{ accountId }` for "/:accountId/home". Keep it current
+   * as the user navigates. With it, customizations can apply to a page across accounts
+   * ("/:accountId/home"), links they add follow the current account, and `$route.accountId` is
+   * available to their views and data. Without it, pages are matched by exact path.
+   */
+  routeParams?: RouteParams;
 };
 
 const NO_PATCHES: Patch[] = [];
+const NO_ROUTE_PARAMS: RouteParams = {};
 const CSS_ID = "intent-ui-host-css";
 
 function setCss(css: string): void {
@@ -64,10 +73,13 @@ export function IntentUIProvider({ components = NO_BINDINGS, shortcut = "mod+k",
   );
 }
 
-function Provider({ children, endpoint = "/api", defaultEnabled = true, patches: hostPatches = NO_PATCHES }: IntentUIProviderProps) {
+function Provider({ children, endpoint = "/api", defaultEnabled = true, patches: hostPatches = NO_PATCHES, routeParams: hostRouteParams = NO_ROUTE_PARAMS }: IntentUIProviderProps) {
   // Module-level so every API call in the generated UI uses it; set before children render.
   useMemo(() => setApiBase(endpoint), [endpoint]);
   const toasts = useToasts();
+  // Hosts pass a fresh object each render; key on the content so effects only run when it changes.
+  const routeKey = JSON.stringify(hostRouteParams);
+  const routeParams = useMemo<RouteParams>(() => JSON.parse(routeKey) as RouteParams, [routeKey]);
   const { enabled, setEnabled } = useMutationsSwitch(defaultEnabled);
   const [saved, setSaved] = useState<HostPatch[]>([]);
   const [status, setStatus] = useState<PatchStatus>(EMPTY_STATUS);
@@ -110,17 +122,18 @@ function Provider({ children, endpoint = "/api", defaultEnabled = true, patches:
       setMutationsEnabled: setEnabled,
       openSettings: () => setSettingsOpen(true),
       openCommandMenu: () => window.dispatchEvent(new Event(OPEN_COMMAND_MENU_EVENT)),
+      routeParams,
       patchStatus: status,
       patches: all,
       removePatch,
     }),
-    [endpoint, enabled, setEnabled, status, all, removePatch],
+    [endpoint, enabled, setEnabled, routeParams, status, all, removePatch],
   );
 
   return (
     <IntentUIContextInternal.Provider value={value}>
       {children}
-      <PatchLayer patches={all} enabled={enabled} onStatus={setStatus} />
+      <PatchLayer patches={all} enabled={enabled} routeParams={routeParams} onStatus={setStatus} />
       <HostEditing enabled={enabled} patches={saved} onPatch={savePatch} onRemove={removePatch} />
       <IntentUISettings open={settingsOpen} onOpenChange={setSettingsOpen} />
     </IntentUIContextInternal.Provider>

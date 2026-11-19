@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { HostData, HostPatch } from "../../../shared/api";
+import { matchRoute, type RouteParams } from "../../../shared/route";
 import { ID_ATTRIBUTE, PROTECTED_ATTRIBUTE } from "./attributes";
 import { extractHostData } from "./hostData";
 import { HostBlockView } from "./HostBlockView";
@@ -55,7 +56,7 @@ function place(container: HTMLElement, target: Element, patch: Mount["patch"]): 
   if (!ok) target.insertAdjacentElement(before ? "beforebegin" : "afterend", container);
 }
 
-export function PatchLayer({ patches, enabled, onStatus }: { patches: HostPatch[]; enabled: boolean; onStatus: (status: PatchStatus) => void }) {
+export function PatchLayer({ patches, enabled, routeParams, onStatus }: { patches: HostPatch[]; enabled: boolean; routeParams: RouteParams; onStatus: (status: PatchStatus) => void }) {
   const pathname = useSyncExternalStore(subscribe, () => window.location.pathname);
   const [mounts, setMounts] = useState<Mount[]>([]);
   const containers = useRef(new Map<string, HTMLElement>());
@@ -83,7 +84,8 @@ export function PatchLayer({ patches, enabled, onStatus }: { patches: HostPatch[
       // Only this page's patches; others aren't orphaned, just elsewhere. Read live: routers like
       // React Router use pushState without a popstate event, but their re-render triggers this.
       const page = window.location.pathname;
-      const here = patches.filter((patch) => patch.page === undefined || patch.page === page);
+      // A patch with no page isn't tied to the URL; one with a pattern ("/:accountId/home") matches any value.
+      const here = patches.filter((patch) => patch.page === undefined || matchRoute(patch.page, page) !== null);
       const status: PatchStatus = { applied: [], orphaned: [], refused: [] };
       const hidden = new Set<Element>();
       const next: Mount[] = [];
@@ -91,7 +93,8 @@ export function PatchLayer({ patches, enabled, onStatus }: { patches: HostPatch[
       for (const patch of here) {
         const target = hostInstances(patch.target)[patch.index ?? 0];
         if (!target) {
-          status.orphaned.push(patch.id);
+          // Only a patch tied to this page expects its target here; the rest just aren't rendered on this route.
+          if (patch.page !== undefined) status.orphaned.push(patch.id);
           continue;
         }
         // Inside a protected area, or (for hide/replace) around one: refused, never applied.
@@ -158,7 +161,7 @@ export function PatchLayer({ patches, enabled, onStatus }: { patches: HostPatch[
 
   return (
     <>
-      {mounts.map((mount) => createPortal(<HostBlockView patchId={mount.patch.id} block={mount.patch.block} data={mount.data} />, mount.container, mount.patch.id))}
+      {mounts.map((mount) => createPortal(<HostBlockView patchId={mount.patch.id} block={mount.patch.block} data={mount.data} route={routeParams} />, mount.container, mount.patch.id))}
     </>
   );
 }

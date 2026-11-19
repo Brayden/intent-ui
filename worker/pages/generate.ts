@@ -36,7 +36,7 @@ function pageIdFor(intentId: string, workspace: Workspace): string {
  */
 export async function generatePage(
   env: Env,
-  request: { intent: { id: string; prompt: string }; item?: unknown; from: { pageId: string; block?: BlockContext } },
+  request: { intent: { id: string; prompt: string }; item?: unknown; from: { pageId: string; block?: BlockContext }; hostRoute?: Record<string, string> },
   workspace: Workspace,
   tools: ToolInfo[],
   styles: StyleEngine,
@@ -55,7 +55,7 @@ export async function generatePage(
       return { ok: false, issues: route.missing.map((name) => `param "${name}": the clicked item has no value for "${params[name]?.from}"`) };
     }
     const withPage = { ...workspace, pages: { ...workspace.pages, [pageId]: page } };
-    const result = await handleCompose({ summary, ...changes }, withPage, pageId, tools, styles, log, route.values);
+    const result = await handleCompose({ summary, ...changes }, withPage, pageId, tools, styles, log, route.values, request.hostRoute);
     if (!result.ok) return result;
     if (result.value.status !== "applied") return { ok: false, issues: ["create_page must create the page"] };
     const { views, css } = result.value;
@@ -69,7 +69,7 @@ export async function generatePage(
 
   const { value, attempts } = await runToolLoop<GeneratePageResponse>(env, {
     system: pageSystemPrompt(tools),
-    prompt: pageUserPrompt(request.intent, request.item, request.from, workspace),
+    prompt: pageUserPrompt(request.intent, request.item, request.from, workspace, request.hostRoute),
     tools: [INSPECT_TOOL, CREATE_PAGE_TOOL, DECLINE_TOOL],
     serverTools: [WEB_SEARCH_TOOL],
     onResponse: (content) => log.collect(content),

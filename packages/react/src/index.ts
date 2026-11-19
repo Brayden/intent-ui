@@ -1,6 +1,7 @@
 export { IntentUIProvider } from "./IntentUIProvider";
 export { useIntentUI, type IntentUIContextValue } from "./context";
 export { GeneratedPage } from "./GeneratedPage";
+export { GeneratedRoute } from "./GeneratedRoute";
 export { Protected, isProtected, protectedReason } from "./Protected";
 export { IntentUISettings } from "./IntentUISettings";
 export type { Patch, PatchStatus } from "./patches";

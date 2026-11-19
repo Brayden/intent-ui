@@ -20,18 +20,19 @@ export async function compose(
   tools: ToolInfo[],
   styles: StyleEngine,
   route: RouteValues = {},
+  hostRoute: RouteValues = {},
 ): Promise<ComposeResponse> {
   const log = new ResearchLog();
   const { value, attempts } = await runToolLoop<ComposeResponse>(env, {
     system: composeSystemPrompt(tools),
-    prompt: composeUserPrompt(prompt, workspace, pageId, route),
+    prompt: composeUserPrompt(prompt, workspace, pageId, route, hostRoute),
     tools: [INSPECT_TOOL, COMPOSE_TOOL, DECLINE_TOOL],
     serverTools: [WEB_SEARCH_TOOL],
     onResponse: (content) => log.collect(content),
     observe: observer(log),
     toolCatalog: tools,
     handle: (call) =>
-      call.name === DECLINE_TOOL.name ? handleDecline(call.input) : handleCompose(call.input, workspace, pageId, tools, styles, log, route),
+      call.name === DECLINE_TOOL.name ? handleDecline(call.input) : handleCompose(call.input, workspace, pageId, tools, styles, log, route, hostRoute),
   });
   return value.status === "applied" ? { ...value, attempts } : value;
 }

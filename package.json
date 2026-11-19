@@ -13,7 +13,8 @@
     "cf-typegen": "wrangler types",
     "spec:schemas": "tsx scripts/spec/schemas.ts",
     "spec:conformance": "tsx scripts/spec/conformance.ts",
-    "spec:check": "tsx scripts/spec/schemas.ts --check && tsx scripts/spec/conformance.ts",
+    "spec:route": "tsx scripts/spec/route.ts",
+    "spec:check": "tsx scripts/spec/schemas.ts --check && tsx scripts/spec/conformance.ts && tsx scripts/spec/route.ts",
     "sdk:build": "NODE_ENV=production bun packages/react/scripts/build.ts && bun packages/server/scripts/build.ts && bun packages/build-plugin/scripts/build.ts"
   },
   "dependencies": {

@@ -15,6 +15,7 @@ import {
 } from "../../../../shared/spec";
 import type { Overlay } from "../../intents";
 import { injectSpecCss, type ElementTarget } from "../../renderer";
+import { useHostRoute } from "../../../lib/hostRoute";
 import { amendElement } from "../api";
 import { buildAmendRequest } from "../lib/buildRequest";
 
@@ -44,6 +45,7 @@ type AmendOptions = {
 /** Right-click edits for anything on the page: builds the request and applies the result. */
 export function useAmend({ workspace, views, overlay, route, onBlockTree, onTemplate, onPage, onData, onViews, onPageEdit, onPageParams }: AmendOptions) {
   const toasts = useToasts();
+  const hostRoute = useHostRoute();
   const [target, setTarget] = useState<ElementTarget | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -57,7 +59,7 @@ export function useAmend({ workspace, views, overlay, route, onBlockTree, onTemp
         if (done) setTarget(null);
         return;
       }
-      const request = buildAmendRequest(target, prompt, { workspace, views, overlay, route });
+      const request = buildAmendRequest(target, prompt, { workspace, views, overlay, route, hostRoute });
       if (!request) return setTarget(null);
 
       setPending(true);
@@ -87,7 +89,7 @@ export function useAmend({ workspace, views, overlay, route, onBlockTree, onTemp
         setPending(false);
       }
     },
-    [target, workspace, overlay, views, route, onBlockTree, onTemplate, onPage, onData, onViews, onPageEdit, onPageParams, toasts],
+    [target, workspace, overlay, views, route, hostRoute, onBlockTree, onTemplate, onPage, onData, onViews, onPageEdit, onPageParams, toasts],
   );
 
   return { target, pending, open: setTarget, close: useCallback(() => setTarget(null), []), submit };

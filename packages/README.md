@@ -5,7 +5,7 @@ part of your own pages to change it, using your components and your data. Three 
 
 | Package | What it is |
 |---|---|
-| [`@intent-ui/react`](react/) | `<IntentUIProvider>`, `<GeneratedPage>`, `<Protected>`, component bindings, settings, the master switch, and `styles.css` |
+| [`@intent-ui/react`](react/) | `<IntentUIProvider>`, `<GeneratedPage>`, `<GeneratedRoute>`, `<Protected>`, component bindings, settings, the master switch, and `styles.css` |
 | [`@intent-ui/server`](server/) | The API as a Cloudflare Worker handler (generation, data sources, connections, customizations), stored in Durable Objects |
 | [`@intent-ui/build-plugin`](build-plugin/) | Tags your JSX elements with stable ids so any part of a page can be customized. Vite, webpack, Turbopack, Next.js |
 
@@ -99,6 +99,7 @@ import "@intent-ui/react/styles.css"; // not needed if you use Tailwind + Kumo: 
   endpoint="/intent-ui/api"          // where you mounted the handler
   shortcut="mod+shift+k"             // command menu on generated pages ("mod" = ⌘ / Ctrl; false = off)
   components={bindings}              // your components for catalog types (see react/BINDINGS.md)
+  routeParams={{ accountId }}        // the route params in the current URL (optional; see below)
 >
   <App />
 </IntentUIProvider>
@@ -112,6 +113,11 @@ dialog. Then, wherever you like:
 // A fully generated page on one of your routes (omit id to start from scratch).
 <Route path="/views/:id/*" element={<GeneratedPage basePath={`/views/${id}`} id={id} />} />
 
+// A page for any path your app doesn't route: render it in your "not found" state. The path gets
+// its own generated page (blank the first time, saved per user), so a customization that links to
+// a page that doesn't exist yet opens one the user can build. Sub-pages resolve to the same page.
+<GeneratedRoute path={location.pathname}><YourNotFound /></GeneratedRoute>
+
 // Areas users can't change.
 <Protected reason="Billing"><BillingSummary /></Protected>
 
@@ -119,6 +125,21 @@ dialog. Then, wherever you like:
 const { openSettings, openCommandMenu, mutationsEnabled, setMutationsEnabled } = useIntentUI();
 ```
 
+- **Where a customization applies:** each one is saved with a scope. *This page only* is an exact
+  path. *This page for any account* is a route pattern (`/:accountId/home`): the same page under
+  every value of the params you report in `routeParams`, so the change survives switching accounts.
+  *Every page it appears on* isn't tied to the URL at all: it follows the element wherever your app
+  renders it (a sidebar, a header). The model picks from the request, the element (navigation
+  landmarks and fixed/sticky areas default to everywhere) and the URL; the right-click panel lets
+  the user choose. Keep `routeParams` current as the user navigates; links the model adds use
+  `:name` placeholders (`/:accountId/projects`) filled from it at click time, and views and data
+  can read `$route.accountId`. Without `routeParams`, pages match by exact path.
+- **Data follows the route params.** Whatever you report in `routeParams` is `$route.<name>` for
+  every source and view of generated pages and customizations, under a page's own params, and
+  all of it reloads when a value changes (the user switches account, site, …). Nothing is named
+  after your params: a tool argument that's left out and reads like a param (`account_id` for
+  `accountId`) is filled from it, so data stays tied to the URL even if the page never said so;
+  explicit arguments always win. Snapshots of the page's data aren't reused across values.
 - **Master switch:** off shows your app exactly as it ships. `?intent-ui=off|on` overrides it for
   one page view; `<html data-intent-ui="on|off">` reflects it for your CSS.
 - **Styles:** `styles.css` has Kumo's tokens and every utility the SDK uses, without a CSS reset,

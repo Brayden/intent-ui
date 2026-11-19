@@ -40,6 +40,8 @@ export const RouteValuesSchema = z.record(z.string(), z.string()).default({});
 export const RefreshRequestSchema = z.object({
   pageId: z.string(),
   route: RouteValuesSchema,
+  /** The host app's route params (e.g. the account in its URL): bound as `$route` next to the page's own. */
+  hostRoute: RouteValuesSchema,
   /** Only these blocks (e.g. the ones that read a route value that just changed); default all. */
   blocks: z.array(z.string()).optional(),
 });
@@ -58,6 +60,8 @@ export const ComposeRequestSchema = z.object({
   pageId: z.string(),
   /** The page's current route values, for the dry run. */
   route: RouteValuesSchema,
+  /** The host app's route params: bound as `$route` next to the page's own. */
+  hostRoute: RouteValuesSchema,
   /** The client's latest spec (may include unsaved edits); validated like any save. */
   spec: z.unknown(),
 });
@@ -87,6 +91,8 @@ export const GeneratePageRequestSchema = z.object({
   item: z.unknown().optional(),
   /** The page and block it was clicked from. */
   from: z.object({ pageId: z.string(), block: BlockContextSchema.optional() }),
+  /** The host app's route params: bound as `$route` next to the page's own. */
+  hostRoute: RouteValuesSchema,
   /** The client's latest spec (may include unsaved edits); validated like any save. */
   spec: z.unknown(),
 });

@@ -16,5 +16,5 @@ export async function handleCompose(request: Request, env: Env, { id = "" }: Par
   const checked = await checkWorkspace(body.spec, stored.templates, styles);
   if (!("spec" in checked)) throw new HttpError(400, "Invalid workspace", checked.issues);
   const route = pickRoute(checked.spec.pages[body.pageId], body.route);
-  return Response.json(await compose(env, body.prompt, checked.spec, body.pageId, listTools(), styles, route));
+  return Response.json(await compose(env, body.prompt, checked.spec, body.pageId, listTools(), styles, route, body.hostRoute));
 }

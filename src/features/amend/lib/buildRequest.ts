@@ -15,14 +15,14 @@ function pageContext(workspace: Workspace, pageId: string): AmendRequest["page"]
 }
 
 /** `route`: the current page's route values (ADR 0011), for dry runs. */
-type Context = { workspace: Workspace; views: Record<string, BlockView>; overlay: Overlay | null; route: RouteValues };
+type Context = { workspace: Workspace; views: Record<string, BlockView>; overlay: Overlay | null; route: RouteValues; hostRoute: RouteValues };
 
 /** Builds an edit request for any right-click target, or null if the target is gone. */
-export function buildAmendRequest(target: ElementTarget, prompt: string, { workspace, views, overlay, route }: Context): AmendRequest | null {
+export function buildAmendRequest(target: ElementTarget, prompt: string, { workspace, views, overlay, route, hostRoute }: Context): AmendRequest | null {
   const description = target.label;
 
   if (target.kind === "layout") {
-    return { prompt, kind: "page", target: { description, nodeId: target.nodeId }, page: pageContext(workspace, target.pageId), spec: workspace, route };
+    return { prompt, kind: "page", target: { description, nodeId: target.nodeId }, page: pageContext(workspace, target.pageId), spec: workspace, route, hostRoute };
   }
 
   const pageBlock = workspace.blocks[target.blockId];
@@ -47,5 +47,6 @@ export function buildAmendRequest(target: ElementTarget, prompt: string, { works
     // Lets the edit change where a page block's data comes from (sources, view).
     spec: pageBlock ? workspace : undefined,
     route,
+    hostRoute,
   };
 }

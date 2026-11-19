@@ -1,4 +1,5 @@
 import { isTruthy, researchValues, sameValues, type ResearchSource, type RouteValues, type Source, type SourceResult, type ToolSource, type Workspace } from "../../shared/spec";
+import { bindRouteArgs } from "../../shared/route";
 import { findTool } from "../connections/registry";
 import { asCollection, evaluate, type EvaluateOptions } from "./jsonata";
 
@@ -22,7 +23,23 @@ const callRegisteredTool: ToolCaller = (connectionId, tool, args) => findTool(co
  * How one page load evaluates sources. `asOf` (epoch ms) is the load's clock: `$now()` in every
  * expression returns it (RFC 0003 §5.6). `callTool` lets conformance runs supply recorded results.
  */
-export type RunOptions = { resolveResearch?: ResearchResolver; callTool?: ToolCaller; asOf?: number };
+export type RunOptions = {
+  resolveResearch?: ResearchResolver;
+  callTool?: ToolCaller;
+  asOf?: number;
+  /** The host app's route params (e.g. the account in its URL): `$route` values under the page's own, and defaults for tool args named like them. */
+  hostRoute?: RouteValues;
+};
+
+/** The tool's input schema, when it's a registered tool (recorded conformance runs have none). */
+function registeredSchema(source: ToolSource, options: RunOptions): Record<string, unknown> | undefined {
+  if (options.callTool) return undefined;
+  try {
+    return findTool(source.connection, source.tool).tool.inputSchema;
+  } catch {
+    return undefined; // The call itself reports an unknown or turned-off tool.
+  }
+}
 
 /** Runs one tool source: resolve args → call the tool → normalize. Failures become error results. */
 async function runToolSource(source: ToolSource, bindings: Record<string, unknown>, options: RunOptions): Promise<SourceResult> {
@@ -34,7 +51,8 @@ async function runToolSource(source: ToolSource, bindings: Record<string, unknow
       return { status: "ok", data: source.key ? [] : null, complete: true, fetchedAt };
     }
     const call = options.callTool ?? callRegisteredTool;
-    const raw = await call(source.connection, source.tool, await resolveArgs(source, bindings, clock));
+    const args = await resolveArgs(source, bindings, clock);
+    const raw = await call(source.connection, source.tool, bindRouteArgs(args, registeredSchema(source, options), (bindings.route ?? {}) as RouteValues));
     const normalized = await evaluate(source.normalize, raw, bindings, clock);
     // A source with an item key is a collection (ADR 0001 §4), whatever JSONata returned.
     const data = source.key ? asCollection(normalized) : normalized;
@@ -69,9 +87,10 @@ async function researchResult(source: ResearchSource, route: RouteValues, resolv
 export async function runSources(
   workspace: Workspace,
   ids: string[],
-  route: RouteValues = {},
+  pageRoute: RouteValues = {},
   options: RunOptions = {},
 ): Promise<Record<string, SourceResult>> {
+  const route = { ...options.hostRoute, ...pageRoute };
   const asOf = options.asOf ?? Date.now();
   const results: Record<string, SourceResult> = {};
   const running = new Map<string, Promise<SourceResult>>();

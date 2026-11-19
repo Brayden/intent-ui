@@ -23,8 +23,8 @@ export const createWorkspace = (request: CreateWorkspaceRequest) => api<{ id: st
 export const getWorkspace = (id: string) => api<WorkspaceResponse>("GET", base(id));
 export const deleteWorkspace = (id: string) => api<void>("DELETE", base(id));
 export const saveWorkspace = (id: string, request: SaveWorkspaceRequest) => api<SaveWorkspaceResponse>("PUT", base(id), request);
-export const refreshData = (id: string, pageId: string, route: Record<string, string> = {}, blocks?: string[]) =>
-  api<RefreshResponse>("POST", `${base(id)}/data`, { pageId, route, blocks });
+export const refreshData = (id: string, pageId: string, route: Record<string, string> = {}, hostRoute: Record<string, string> = {}, blocks?: string[]) =>
+  api<RefreshResponse>("POST", `${base(id)}/data`, { pageId, route, hostRoute, blocks });
 export const generatePage = (id: string, request: GeneratePageRequest) => api<GeneratePageResponse>("POST", `${base(id)}/pages`, request);
 export const putTemplate = (id: string, template: Template, aliasKey?: string) =>
   api<PutTemplateResponse>("POST", `${base(id)}/templates`, { template, aliasKey });

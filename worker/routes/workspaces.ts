@@ -26,7 +26,7 @@ export type Params = Record<string, string>;
 
 export const store = (env: Env, id: string) => env.WORKSPACES.get(env.WORKSPACES.idFromName(id));
 /** The user's directory ("local", the standalone app's user, keeps the original instance). */
-const directory = (env: Env) => env.DIRECTORY.get(env.DIRECTORY.idFromName(env.user === "local" ? "directory" : `directory:${env.user}`));
+export const directory = (env: Env) => env.DIRECTORY.get(env.DIRECTORY.idFromName(env.user === "local" ? "directory" : `directory:${env.user}`));
 
 /** Throws a 404 unless the current user owns the workspace (indistinguishable from not existing). */
 export async function assertOwns(env: Env, id: string): Promise<void> {
@@ -49,12 +49,17 @@ export async function listWorkspaces(_request: Request, env: Env): Promise<Respo
 /** POST /api/workspaces */
 export async function createWorkspace(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request, CreateWorkspaceRequestSchema);
-  const checked = await checkWorkspace(body.spec ?? blankWorkspace(body.title), [], styles);
+  return Response.json({ id: await createWorkspaceFrom(env, body.spec ?? blankWorkspace(body.title)) }, { status: 201 });
+}
+
+/** Validates a spec and stores it as a new workspace the current user owns. */
+export async function createWorkspaceFrom(env: Env, spec: unknown): Promise<string> {
+  const checked = await checkWorkspace(spec, [], styles);
   if (!("spec" in checked)) throw new HttpError(400, "Invalid workspace", checked.issues);
   const id = crypto.randomUUID();
   await store(env, id).init(JSON.stringify(checked.spec), checked.css);
   await directory(env).touch(id, workspaceTitle(checked.spec));
-  return Response.json({ id }, { status: 201 });
+  return id;
 }
 
 /** GET /api/workspaces/:id */
@@ -78,13 +83,14 @@ export async function saveWorkspace(request: Request, env: Env, { id = "" }: Par
 
 /** POST /api/workspaces/:id/data — run the page's sources, compute views, keep snapshots. */
 export async function refreshData(request: Request, env: Env, { id = "" }: Params): Promise<Response> {
-  const { pageId, route, blocks } = await readJson(request, RefreshRequestSchema);
+  const { pageId, route, hostRoute, blocks } = await readJson(request, RefreshRequestSchema);
   const stored = await loadOrThrow(env, id);
   const page = stored.spec.pages[pageId];
   const resolve = routeResearch(env, store(env, id), listTools());
-  const { views } = await computePage(stored.spec, pageId, pickRoute(page, route), { resolveResearch: resolve }, blocks);
-  // Pages with params show different data per URL, so their views aren't saved as snapshots.
-  if (page && Object.keys(page.params).length === 0) await store(env, id).saveViews(JSON.stringify({ ...stored.views, ...views }));
+  const { views } = await computePage(stored.spec, pageId, pickRoute(page, route), { resolveResearch: resolve, hostRoute }, blocks);
+  // Pages with params, or data that follows the host's route params (e.g. its account), show
+  // different data per URL, so their views aren't saved as snapshots.
+  if (page && Object.keys(page.params).length === 0 && Object.keys(hostRoute).length === 0) await store(env, id).saveViews(JSON.stringify({ ...stored.views, ...views }));
   const body: RefreshResponse = { views };
   return Response.json(body);
 }

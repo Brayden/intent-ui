@@ -33,6 +33,8 @@ export const AmendRequestSchema = z
     spec: z.unknown().optional(),
     /** The page's route values (ADR 0011), for dry runs of data changes. */
     route: z.record(z.string(), z.string()).default({}),
+    /** The host app's route params: bound as `$route` next to the page's own. */
+    hostRoute: z.record(z.string(), z.string()).default({}),
     /** The page layout and its blocks, so the edit can reshape the page (block and page kinds). */
     page: z
       .object({

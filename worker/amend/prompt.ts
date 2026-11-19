@@ -4,6 +4,7 @@ import { describeCatalog } from "../../shared/catalog";
 import {
   ACTIONS_GUIDE,
   DATA_GUIDE,
+  hostRouteNote,
   HTML_GUIDE,
   LAYOUT_GUIDE,
   SOURCES_GUIDE,
@@ -101,6 +102,7 @@ export function amendUserPrompt(request: AmendRequest, workspace?: Workspace): s
   return [
     `Change requested: ${request.prompt}`,
     `Target: ${target.description}${target.nodeId ? ` (node "${target.nodeId}": ${JSON.stringify(targetNode)})` : ""}`,
+    hostRouteNote(request.hostRoute),
     describeContext(request),
     request.block?.fields ? `Field definitions: ${JSON.stringify(request.block.fields)}` : null,
     tree ? `Current block tree:\n${JSON.stringify({ root: tree.root, toolbar: tree.toolbar, nodes: tree.nodes })}` : null,

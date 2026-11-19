@@ -44,7 +44,11 @@ export type HostBlock = z.infer<typeof HostBlockSchema>;
 
 const base = {
   id: z.string().min(1),
-  /** The host page (pathname) it applies to; omitted for elements on every page. */
+  /**
+   * Where it applies. An exact pathname ("/acct/home"), or a route pattern whose ":name" segments
+   * match any value ("/:accountId/home": the same page for every account). Omitted means it isn't
+   * tied to the URL: it applies wherever the target element is rendered (persistent UI, e.g. a sidebar).
+   */
   page: z.string().optional(),
   /** The target's `data-iui-id`. */
   target: z.string().min(1),
@@ -64,9 +68,23 @@ export const HostPatchSchema = z.discriminatedUnion("op", [
 ]);
 export type HostPatch = z.infer<typeof HostPatchSchema>;
 
+const RouteParamsSchema = z.record(z.string(), z.string());
+
+/** Where a customization applies: see HostPatch.page. */
+export const HostScopeSchema = z.enum(["page", "route", "everywhere"]);
+
 /** POST /api/host/edit: turn a right-click and a sentence into a patch. */
 export const HostEditRequestSchema = z.object({
+  /** The current pathname. */
   page: z.string(),
+  /** The current pathname with the host's route params as ":name" segments (the same when it has none). */
+  pattern: z.string().optional(),
+  /** The route params in the current URL, as the host reports them (e.g. { accountId }). */
+  routeParams: RouteParamsSchema.default({}),
+  /** The target sits in persistent page chrome (nav, aside, header, fixed/sticky): it likely shows on every page. */
+  persistent: z.boolean().optional(),
+  /** The user's explicit choice of scope; absent means the model decides. */
+  scope: HostScopeSchema.optional(),
   element: HostElementSchema,
   prompt: z.string().min(1).max(2000),
   /** The instance clicked, when the element's id repeats (see HostPatch.index). */
@@ -81,7 +99,7 @@ export type HostEditResponse =
   | { status: "declined"; reason: string };
 
 /** POST /api/host/data: run a saved patch's sources. */
-export const HostDataRequestSchema = z.object({ id: z.string().min(1) });
+export const HostDataRequestSchema = z.object({ id: z.string().min(1), route: RouteParamsSchema.default({}) });
 export type HostDataResponse = {
   inputs: Record<string, { status: string; data: unknown; fetchedAt?: string; error?: string }>;
 };
@@ -89,3 +107,25 @@ export type HostDataResponse = {
 /** GET/PUT /api/host/patches: the saved patches and the CSS their classes need. */
 export const HostPatchesSchema = z.object({ patches: z.array(HostPatchSchema) });
 export type HostPatchesResponse = { patches: HostPatch[]; css: string };
+
+/**
+ * POST /api/host/routes: the generated page behind a path in the host app that the host itself
+ * doesn't route (so a link to a page that doesn't exist yet opens one the user can build). A path
+ * under an already-registered one (a generated page's own sub-pages) resolves to that page.
+ */
+export const HostRouteRequestSchema = z.object({
+  path: z.string().min(1).max(500).startsWith("/"),
+  /** The path with the host's route params as ":name" segments: the key the page is remembered under. */
+  pattern: z.string().min(1).max(500).startsWith("/").optional(),
+});
+export type HostRouteRequest = z.infer<typeof HostRouteRequestSchema>;
+export type HostRouteResponse = {
+  /** The workspace to render with <GeneratedPage>. */
+  id: string;
+  /** The concrete path the page is mounted at: pass it as GeneratedPage's `basePath`. */
+  basePath: string;
+  /** The pattern it's remembered under (the same as `basePath` when it has no route params). */
+  pattern: string;
+  /** A title derived from the path, for a new blank page. */
+  title: string;
+};

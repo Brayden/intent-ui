@@ -68,6 +68,7 @@ Make it feel like Kumo: rounded-lg/rounded-xl, hairline borders (border border-k
 export const DATA_GUIDE = `# Data
 - Bind values with paths: "/<path>" reads the block's view model; "$item/<field>" reads the current item (inside a list row or an overlay).
 - Only use fields that exist in the data shown to you. Never invent or hardcode values copied from data.
+- Host route params: when the host app reports params from its URL (listed in the request, e.g. accountId), every source and view reads them as $route.<name>, on top of the page's own params. They change as the user navigates (another account, another site) and all data reloads for the new values, so never copy their values into sources, expressions or code: use { "expr": "$route.accountId" } in args (build code or URLs with "&"). A tool argument you leave out whose name reads like a host param (account_id for accountId) is filled from it automatically; pass it explicitly when the tool needs it to pick the account, zone or other subject.
 - Every block also has "/meta": { "title", "sources" (connection names), "updatedAt" (last refresh, ISO), "loading" (true while refreshing) }: the facts its frame shows. Bind to them freely (e.g. Text with "format": "relative"), or use the BlockUpdated / BlockSources components, which look and behave exactly like the frame's (incl. the refreshing state).`;
 
 export const STATE_GUIDE = `# UI state and visibility
@@ -127,4 +128,9 @@ export function toolsSection(tools: ToolInfo[], withSchemas: boolean): string {
       ? `\n\nOff (not usable; if the request needs one, decline and say how to turn it on: a write tool can be switched on in Connections on the home page, and to use it for page data, reconnect that service with "Read only" access): ${off.map((tool) => `${tool.connectionName} / ${tool.name}`).join(", ")}`
       : "";
   return `# Available tools${howTo}\n${list || "(none)"}${offSection}`;
+}
+
+/** The request line telling the model which host route params are bound as `$route` (null when none). */
+export function hostRouteNote(hostRoute: Record<string, string>): string | null {
+  return Object.keys(hostRoute).length === 0 ? null : `Host route params in the URL right now (read as $route.<name>; see "Host route params"): ${JSON.stringify(hostRoute)}`;
 }

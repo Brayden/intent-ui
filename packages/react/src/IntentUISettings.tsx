@@ -5,8 +5,10 @@ import { Switch } from "@cloudflare/kumo/components/switch";
 import { Tabs } from "@cloudflare/kumo/components/tabs";
 import { Text } from "@cloudflare/kumo/components/text";
 import { useContext, useState } from "react";
+import { matchRoute } from "../../../shared/route";
 import { ConnectionsSection } from "../../../src/features/connections";
 import { IntentUIContextInternal } from "./context";
+import { scopeSummary } from "./scope";
 
 type Tab = "sources" | "customizations";
 
@@ -23,7 +25,7 @@ export function IntentUISettings({ open, onOpenChange }: { open: boolean; onOpen
   const [tab, setTab] = useState<Tab>("sources");
   if (!context) return null;
   const { mutationsEnabled, setMutationsEnabled, patchStatus, patches, removePatch } = context;
-  const onThisPage = patches.filter((patch) => patch.page === undefined || patch.page === window.location.pathname);
+  const onThisPage = patches.filter((patch) => patch.page === undefined || matchRoute(patch.page, window.location.pathname) !== null);
 
   return (
     <LayerDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -65,7 +67,7 @@ export function IntentUISettings({ open, onOpenChange }: { open: boolean; onOpen
                         <div className="min-w-0">
                           <Text size="sm">{patch.prompt ?? `${patch.op} ${patch.target}`}</Text>
                           <Text variant="secondary" size="xs">
-                            {patch.op === "hide" ? "Hidden" : patch.op === "replace" ? "Replaced" : "Added"}
+                            {patch.op === "hide" ? "Hidden" : patch.op === "replace" ? "Replaced" : "Added"} · {scopeSummary(patch.page)}
                             {patchStatus.orphaned.includes(patch.id) ? " · not found on this page anymore" : ""}
                             {patchStatus.refused.includes(patch.id) ? " · skipped: protected area" : ""}
                           </Text>

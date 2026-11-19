@@ -123,7 +123,7 @@ async function dataChange(
   const page = original && pageParams ? { ...original, params: pageParams } : original;
   const next = page ? { ...applied.workspace, pages: { ...applied.workspace.pages, [page.id]: page } } : applied.workspace;
   const route = page ? dryRunRoute(page, pickRoute(page, request.route)).values : {};
-  const { views, results } = await computePage(next, block.page, route);
+  const { views, results } = await computePage(next, block.page, route, { hostRoute: request.hostRoute });
   const used = new Set(Object.values(block.inputs));
   for (const [id, result] of Object.entries(results)) {
     if (used.has(id) && result.status === "error") issues.push(`source "${id}" failed: ${result.error}`);

@@ -4,6 +4,7 @@ import { Loader } from "@cloudflare/kumo/components/loader";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { AppPathsContext, type AppPaths } from "../../../src/app/paths";
 import { createWorkspace, WorkspacePage } from "../../../src/features/workspace";
+import { HostRouteProvider } from "../../../src/lib/hostRoute";
 import { useIntentUI } from "./context";
 
 type GeneratedPageProps = {
@@ -44,7 +45,7 @@ function useLocationUnder(basePath: string): { pageId?: string; params: Record<s
  * to change, intents that generate on first click, and pages of its own under `basePath`.
  */
 export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page", children }: GeneratedPageProps): ReactElement {
-  const { mutationsEnabled, setMutationsEnabled } = useIntentUI();
+  const { mutationsEnabled, setMutationsEnabled, routeParams } = useIntentUI();
   const base = basePath.replace(/\/+$/, "");
   const { pageId, params } = useLocationUnder(base);
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -100,10 +101,13 @@ export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page",
   }
   return (
     <AppPathsContext.Provider value={paths}>
-      {/* Generated pages have their own right-click editing; host editing skips this region. */}
-      <div data-iui-region="generated-page" style={{ display: "contents" }}>
-        <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
-      </div>
+      {/* The host's route params (e.g. its account) are `$route` to the page's data, which reloads when they change. */}
+      <HostRouteProvider value={routeParams}>
+        {/* Generated pages have their own right-click editing; host editing skips this region. */}
+        <div data-iui-region="generated-page" style={{ display: "contents" }}>
+          <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
+        </div>
+      </HostRouteProvider>
     </AppPathsContext.Provider>
   );
 }

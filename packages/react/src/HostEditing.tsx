@@ -1,15 +1,19 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { InputArea } from "@cloudflare/kumo/components/input";
+import { Radio } from "@cloudflare/kumo/components/radio";
 import { Text } from "@cloudflare/kumo/components/text";
 import { ArrowsOutSimple } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { HostEditResponse, HostPatch } from "../../../shared/api";
+import { hasRouteParams, routePattern, type HostScope } from "../../../shared/route";
 import { api } from "../../../src/lib/api";
 import { useToasts } from "../../../src/lib/useToasts";
 import { ID_ATTRIBUTE, PROTECTED_ATTRIBUTE } from "./attributes";
+import { useIntentUI } from "./context";
 import { describeHostElement, hostElementLabel } from "./hostData";
 import { GENERATED_ATTRIBUTE, hostInstances } from "./patches";
+import { isPersistentChrome, routeScopeLabel } from "./scope";
 
 const PANEL_WIDTH = 340;
 
@@ -48,8 +52,11 @@ const containsProtected = (element: Element) => element.querySelector(`[${PROTEC
  */
 export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: boolean; patches: HostPatch[]; onPatch: (patch: HostPatch, css: string) => void; onRemove: (id: string) => void }) {
   const toasts = useToasts();
+  const { routeParams } = useIntentUI();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [prompt, setPrompt] = useState("");
+  // "auto" lets the model decide (or keeps a revised customization where it is).
+  const [scope, setScope] = useState<HostScope | "auto">("auto");
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -70,6 +77,7 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
         event.preventDefault();
         setSelection({ element, id: current.target, point: { x: event.clientX, y: event.clientY }, current });
         setPrompt("");
+        setScope("auto");
         return;
       }
       const found = taggedAncestor(target);
@@ -83,6 +91,7 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
       const { element } = found;
       setSelection({ element, id: element.getAttribute(ID_ATTRIBUTE)!, point: { x: event.clientX, y: event.clientY } });
       setPrompt("");
+      setScope("auto");
     };
     document.addEventListener("contextmenu", onContextMenu);
     return () => document.removeEventListener("contextmenu", onContextMenu);
@@ -97,12 +106,19 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
     });
   }, []);
 
+  const pathname = window.location.pathname;
+  const pattern = routePattern(pathname, routeParams);
+
   const submit = async () => {
     if (!selection || !prompt.trim() || pending) return;
     setPending(true);
     try {
       const result = await api<HostEditResponse>("POST", "/api/host/edit", {
-        page: selection.current?.page ?? window.location.pathname,
+        page: window.location.pathname,
+        pattern,
+        routeParams,
+        persistent: isPersistentChrome(selection.element),
+        ...(scope === "auto" ? {} : { scope }),
         element: describeHostElement(selection.element, selection.id),
         index: Math.max(0, hostInstances(selection.id).indexOf(selection.element)),
         prompt: prompt.trim(),
@@ -125,7 +141,7 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
   if (!selection) return null;
   const rect = selection.element.getBoundingClientRect();
   const left = Math.max(16, Math.min(selection.point.x, window.innerWidth - PANEL_WIDTH - 16));
-  const top = Math.max(16, Math.min(selection.point.y, window.innerHeight - 240));
+  const top = Math.max(16, Math.min(selection.point.y, window.innerHeight - 380));
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") setSelection(null);
     if (event.key === "Enter" && !event.shiftKey) {
@@ -168,6 +184,12 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
           placeholder={selection.current ? "How should it change?" : "Hide it, add something next to it, or show it differently…"}
           aria-label="Describe the change"
         />
+        <Radio.Group legend="Applies to" orientation="vertical" value={scope} onValueChange={(value) => setScope(value as HostScope | "auto")}>
+          <Radio.Item label={selection.current ? "Keep as it is" : "Let Intent UI decide"} value="auto" />
+          <Radio.Item label="This page only" value="page" />
+          {hasRouteParams(pattern) && <Radio.Item label={routeScopeLabel(pattern)} value="route" />}
+          <Radio.Item label="Every page it appears on" value="everywhere" />
+        </Radio.Group>
         <div className="flex items-center justify-between gap-2">
           {selection.current ? (
             <Button

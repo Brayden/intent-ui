@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { HostPatch } from "../../../shared/api";
+import type { RouteParams } from "../../../shared/route";
 import type { PatchStatus } from "./patches";
 
 export type IntentUIContextValue = {
@@ -12,6 +13,8 @@ export type IntentUIContextValue = {
   openSettings: () => void;
   /** Opens the command menu on the current generated page (for when the shortcut is off or hidden). */
   openCommandMenu: () => void;
+  /** The route params in the current URL, as the host reports them (e.g. { accountId }). */
+  routeParams: RouteParams;
   /** How the current page's patches applied. */
   patchStatus: PatchStatus;
   /** Every saved customization of the host's pages. */

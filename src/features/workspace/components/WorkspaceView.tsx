@@ -18,6 +18,7 @@ import { useWorkspace } from "../hooks/useWorkspace";
 import { useWorkspaceData } from "../hooks/useWorkspaceData";
 import { SAVE_STATUS_TEXT } from "../lib/saveStatus";
 import { shareViews } from "../lib/shareViews";
+import { useHostRoute } from "../../../lib/hostRoute";
 
 /**
  * A live, saved workspace: renders its page with data, runs actions (deferred intents, tools),
@@ -36,15 +37,23 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
   const pageId = requestedPageId ?? homePageId;
   const page = workspace.pages[pageId];
   const route = useMemo(() => pickRoute(page, params), [page, params]);
+  const hostRoute = useHostRoute();
+  const hostRouteKey = JSON.stringify(hostRoute);
+  // What `$route` means in the renderer: the host's params under the page's own.
+  const rendererRoute = useMemo(() => ({ ...hostRoute, ...route }), [hostRoute, route]);
   const missingParams = page ? missingRouteParams(page, route) : [];
   const { status, flush } = useAutosave(stored.id, workspace, stored.version);
-  // Snapshots are per block, so pages with params (different data per URL) start without them.
+  // Snapshots are per block, so pages with params (different data per URL), or data that follows
+  // the host's route params (e.g. its account), start without them.
   const snapshots = useMemo(
-    () => Object.fromEntries(Object.entries(stored.views).filter(([id]) => Object.keys(stored.spec.pages[stored.spec.blocks[id]?.page ?? ""]?.params ?? {}).length === 0)),
-    [stored],
+    () =>
+      hostRouteKey !== "{}"
+        ? {}
+        : Object.fromEntries(Object.entries(stored.views).filter(([id]) => Object.keys(stored.spec.pages[stored.spec.blocks[id]?.page ?? ""]?.params ?? {}).length === 0)),
+    [stored, hostRouteKey],
   );
   const routeBlocks = useMemo(() => routeDependentBlocks(workspace, pageId), [workspace, pageId]);
-  const { views, refresh, merge } = useWorkspaceData(stored.id, pageId, route, snapshots, flush, routeBlocks);
+  const { views, refresh, merge } = useWorkspaceData(stored.id, pageId, route, snapshots, flush, routeBlocks, hostRoute);
   const blockViews = shareViews(workspace, views);
   const latest = useRef(workspace);
   latest.current = workspace;
@@ -95,7 +104,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
       }
       try {
         await flush();
-        const request = { intent, item, from: { pageId, block: blockContext(from, latest.current) }, spec: latest.current };
+        const request = { intent, item, from: { pageId, block: blockContext(from, latest.current) }, hostRoute, spec: latest.current };
         const result = await toasts.promise(generatePage(stored.id, request), {
           loading: { title: "Building this page for the first time…", description: intent.prompt },
           success: (done: GeneratePageResponse) =>
@@ -113,7 +122,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
         // surfaced by the toast
       }
     },
-    [flush, goTo, merge, addPage, pageId, stored.id, toasts],
+    [flush, goTo, merge, addPage, pageId, stored.id, hostRoute, toasts],
   );
 
   const { dispatch, overlay, updateTemplate } = useIntentRuntime({
@@ -132,7 +141,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
   const compose = async (prompt: string): Promise<boolean> => {
     try {
       await flush();
-      const result = await toasts.promise(composePage(stored.id, { prompt, pageId, route, spec: latest.current }), {
+      const result = await toasts.promise(composePage(stored.id, { prompt, pageId, route, hostRoute, spec: latest.current }), {
         loading: { title: "Building…", description: prompt },
         success: (done: ComposeResponse) =>
           done.status === "declined"
@@ -212,7 +221,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
     <DispatchProvider dispatch={dispatch}>
       <div>
         <TargetProvider onTarget={amend.open}>
-          <RouteValuesProvider route={route}>
+          <RouteValuesProvider route={rendererRoute}>
             <PageRenderer workspace={workspace} pageId={pageId} views={blockViews} />
             <OverlayHost overlay={overlay} workspace={workspace} />
           </RouteValuesProvider>

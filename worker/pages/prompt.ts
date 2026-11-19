@@ -26,11 +26,12 @@ export function pageUserPrompt(
   item: unknown,
   from: { pageId: string; block?: BlockContext },
   workspace: Workspace,
+  hostRoute: Record<string, string> = {},
 ): string {
   return [
     `Intent: ${intent.prompt} (id "${intent.id}")`,
     `Clicked item (fills the params for the dry run): ${JSON.stringify(item ?? null).slice(0, 2000)}`,
     `Clicked from page "${from.pageId}"${from.block ? `, block ${JSON.stringify(from.block)}` : ""}.`,
-    describeWorkspace(workspace, from.pageId),
+    describeWorkspace(workspace, from.pageId, {}, hostRoute),
   ].join("\n\n");
 }

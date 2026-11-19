@@ -6,6 +6,7 @@ import {
   DATA_GUIDE,
   SOURCES_GUIDE,
   VIEWS_GUIDE,
+  hostRouteNote,
   HTML_GUIDE,
   LAYOUT_GUIDE,
   STATE_GUIDE,
@@ -22,13 +23,14 @@ const PLANNING_GUIDE = `# Planning
 - Use components from the catalog first; HTML when nothing fits. Make it feel like a well-designed product page, on brand.`;
 
 /** Compact description of the current workspace page for the model. */
-export function describeWorkspace(workspace: Workspace, pageId: string, route: RouteValues = {}): string {
+export function describeWorkspace(workspace: Workspace, pageId: string, route: RouteValues = {}, hostRoute: RouteValues = {}): string {
   const page = workspace.pages[pageId];
   const blocks = Object.values(workspace.blocks)
     .filter((block) => block.page === pageId)
     .map(({ id, slot, order, title, inputs, view, root, toolbar, nodes }) => ({ id, slot, order, title, inputs, view: view.expr, root, toolbar, nodes }));
   return [
     `Page "${pageId}" (title: ${JSON.stringify(page?.title)}) layout:\n${JSON.stringify(page?.layout)}`,
+    hostRouteNote(hostRoute) ?? "",
     page && Object.keys(page.params).length > 0
       ? `This page has route params (read as $route.<name>; current values for the dry run): ${JSON.stringify(page.params)} = ${JSON.stringify(route)}`
       : "",
@@ -81,6 +83,6 @@ ${describeCatalog()}
 ${toolsSection(tools, true)}`;
 }
 
-export function composeUserPrompt(prompt: string, workspace: Workspace, pageId: string, route: RouteValues = {}): string {
-  return `Request: ${prompt}\n\n${describeWorkspace(workspace, pageId, route)}`;
+export function composeUserPrompt(prompt: string, workspace: Workspace, pageId: string, route: RouteValues = {}, hostRoute: RouteValues = {}): string {
+  return `Request: ${prompt}\n\n${describeWorkspace(workspace, pageId, route, hostRoute)}`;
 }

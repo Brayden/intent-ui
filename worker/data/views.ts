@@ -44,6 +44,8 @@ export async function computePage(
   const needed = [...new Set(blocks.flatMap((block) => Object.values(block.inputs)))];
   const asOf = options.asOf ?? Date.now();
   const results = await runSources(workspace, needed, route, { ...options, asOf });
-  const entries = await Promise.all(blocks.map(async (block) => [block.id, await evaluateView(block, results, route, asOf)] as const));
+  // Views read the same `$route` the sources ran with: the host's params under the page's own.
+  const viewRoute = { ...options.hostRoute, ...route };
+  const entries = await Promise.all(blocks.map(async (block) => [block.id, await evaluateView(block, results, viewRoute, asOf)] as const));
   return { views: Object.fromEntries(entries), results };
 }

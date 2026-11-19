@@ -32,7 +32,13 @@ if (!result.success) {
   for (const log of result.logs) console.error(log);
   process.exit(1);
 }
-if ((await Bun.file(`${pkg}/dist/index.js`).text()).includes("react/jsx-dev-runtime")) {
+const bundle = await Bun.file(`${pkg}/dist/index.js`).text();
+if (!bundle.includes("function IntentUIProvider")) {
+  // Bun drops every re-export of the entry when package.json's "sideEffects" doesn't cover src/.
+  console.error('The bundle is empty (it exports names it doesn\'t define). Check package.json "sideEffects".');
+  process.exit(1);
+}
+if (bundle.includes("react/jsx-dev-runtime")) {
   console.error("The bundle uses React's development JSX runtime; build with NODE_ENV=production.");
   process.exit(1);
 }
