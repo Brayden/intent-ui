@@ -44,7 +44,7 @@ export function generatePageStream(
     return { header, page, route: route.values };
   };
 
-  return eventStream("page", (emit) => {
+  return eventStream(env, "page", (emit) => {
     emit({ type: "page", page: { id: pageId, intent: request.intent } });
     const draft = new ComposeDraft(emit, { workspace: withPage, pageId, route: {}, styles, page: readPage });
     return generatePage(env, request, workspace, tools, styles, draftProgress(draft, emit, CREATE_PAGE_TOOL.name));

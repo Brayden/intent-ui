@@ -90,7 +90,7 @@ export async function handleCompose(
   const issues = [...applied.issues, ...sourceIssues(next), ...webSourceIssues(changes.sources, log)];
   const pageParams = Object.keys(next.pages[pageId]?.params ?? {});
   for (const block of changes.newBlocks) {
-    issues.push(...[...validateBlockTree(block), ...lintDialogActions(block), ...validateActions(block, tools), ...routeWriteIssues(block, pageParams)].map((i) => `block "${block.id}": ${i}`));
+    issues.push(...[...validateBlockTree(block, { generated: true }), ...lintDialogActions(block), ...validateActions(block, tools), ...routeWriteIssues(block, pageParams)].map((i) => `block "${block.id}": ${i}`));
   }
   if (issues.length > 0) return { ok: false, issues };
 

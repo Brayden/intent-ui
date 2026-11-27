@@ -15,7 +15,9 @@ const subscribe = (onChange: () => void) => {
  * Navigates within the app without a page load (path may include a query string). `replace`
  * swaps the current history entry; `scroll: false` keeps the scroll position (same-page changes).
  */
-export function navigate(path: string, { replace = false, scroll = true }: { replace?: boolean; scroll?: boolean } = {}): void {
+export type NavigateOptions = { replace?: boolean; scroll?: boolean };
+
+export function navigate(path: string, { replace = false, scroll = true }: NavigateOptions = {}): void {
   if (path === window.location.pathname + window.location.search) return;
   if (replace) window.history.replaceState(null, "", path);
   else window.history.pushState(null, "", path);

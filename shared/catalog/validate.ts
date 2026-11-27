@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { CATALOG } from "./catalog";
+import { isAvailable } from "./configure";
 import { isHtmlNode, type BlockNode, type BlockTree } from "../spec/nodes";
 import { isPathRefLike } from "../spec/values";
 
@@ -52,11 +53,12 @@ const typeOf = (node: BlockNode | undefined) => (node === undefined ? undefined 
 
 /**
  * Checks a block tree against the catalog: known types, valid props, existing children,
- * parent/child rules, and no cycles. HTML nodes are schema-checked already (tags, attributes,
+ * parent/child rules, and no cycles. With `generated`, also that only the app's available types
+ * are used (see configure.ts). HTML nodes are schema-checked already (tags, attributes,
  * classes) and may nest freely. Returns human-readable issues (empty when valid), suitable for
  * feeding back to the model for repair.
  */
-export function validateBlockTree(tree: BlockTree, options: { overlay?: boolean } = {}): string[] {
+export function validateBlockTree(tree: BlockTree, options: { overlay?: boolean; generated?: boolean } = {}): string[] {
   const issues: string[] = [];
   const root = tree.nodes[tree.root];
   if (!root) return [`root "${tree.root}" is not in nodes`];
@@ -80,10 +82,12 @@ export function validateBlockTree(tree: BlockTree, options: { overlay?: boolean 
     const spec = isHtmlNode(node) ? undefined : CATALOG[node.type];
     if (!isHtmlNode(node)) {
       if (!spec) return void issues.push(`node "${id}": unknown type "${node.type}"`);
+      // New UI may only use the app's available types; saved documents keep what they have.
+      if (options.generated && !isAvailable(node.type)) issues.push(`node "${id}": "${node.type}" isn't available in this app; use one of the listed component types`);
       const parents = spec.parent === undefined ? [] : [spec.parent].flat();
       if (parents.length > 0 && !parents.includes(parentType ?? "")) issues.push(`node "${id}": ${type} must be inside ${parents.join(" or ")}`);
       if (node.action && !spec.action) {
-        const firing = Object.values(CATALOG).filter((entry) => entry.action).map((entry) => entry.type);
+        const firing = Object.values(CATALOG).filter((entry) => entry.action && isAvailable(entry.type)).map((entry) => entry.type);
         issues.push(
           `node "${id}": ${type} never fires actions, so this action would do nothing. Put it on a component that fires actions (${firing.join(", ")}) or remove it`,
         );

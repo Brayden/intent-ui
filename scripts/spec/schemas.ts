@@ -36,7 +36,7 @@ import {
 } from "../../shared/spec";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const BASE = "https://intent-ui.dev/spec/" + IAP_VERSION;
+const BASE = "https://intent-ui.com/spec/" + IAP_VERSION;
 const check = process.argv.includes("--check");
 
 /** Named definitions, so the published schemas read like the RFC (`#/$defs/Page`, not `__schema3`). */

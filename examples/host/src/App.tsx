@@ -7,12 +7,13 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { WorkersPage } from "./pages/WorkersPage";
 import { go, link, usePathname } from "./router";
 import { bindings } from "./bindings";
+import { intentUIConnection, intentUIMode } from "./intentUI";
 import { useViews } from "./views";
 
 export function App() {
   return (
     // ⌘⇧K instead of ⌘K, as a host with its own ⌘K menu (like a cloud dashboard) would choose.
-    <IntentUIProvider endpoint="/api" components={bindings} shortcut="mod+shift+k">
+    <IntentUIProvider {...intentUIConnection} components={bindings} shortcut="mod+shift+k">
       <Shell />
     </IntentUIProvider>
   );
@@ -57,6 +58,9 @@ function Shell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-end gap-4 border-b border-kumo-line px-6">
+          <span className="mr-auto text-xs text-kumo-subtle" title="Set VITE_INTENT_UI_PUBLISHABLE_KEY in examples/host/.env.local to use the managed API">
+            {intentUIMode === "managed" ? "Intent UI: managed API" : "Intent UI: self-hosted (/api)"}
+          </span>
           {view && view !== "new" && (
             <Button variant="secondary" size="sm" icon={MagicWand} onClick={openCommandMenu}>
               Generate

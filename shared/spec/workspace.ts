@@ -68,7 +68,8 @@ export type Workspace = z.infer<typeof WorkspaceSchema>;
 /** Runtime state for one block: its evaluated view model and the status of each input. */
 export type BlockView = {
   data: unknown;
-  inputs: Record<string, { status: SourceStatus; fetchedAt?: string; complete?: boolean }>;
+  /** Each input's status; `error` says why a failed one failed. */
+  inputs: Record<string, { status: SourceStatus; fetchedAt?: string; complete?: boolean; error?: string }>;
   /** Set when the view expression itself failed. */
   error?: string;
 };

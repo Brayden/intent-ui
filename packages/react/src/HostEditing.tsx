@@ -8,7 +8,10 @@ import type { HostEditResponse, HostPatch } from "../../../shared/api";
 import { api } from "../../../src/lib/api";
 import { useToasts } from "../../../src/lib/useToasts";
 import { ID_ATTRIBUTE, PROTECTED_ATTRIBUTE } from "./attributes";
+import { useIntentUIConfig } from "./config";
+import { fingerprintOf } from "./fingerprint";
 import { describeHostElement, hostElementLabel } from "./hostData";
+import { routeFor } from "./routes";
 import { GENERATED_ATTRIBUTE, hostInstances } from "./patches";
 
 const PANEL_WIDTH = 340;
@@ -36,6 +39,16 @@ function taggedAncestor(from: Element | null): Found {
   return null;
 }
 
+/**
+ * Where to open the prompt: the pointer, or (from the keyboard's context-menu key or Shift+F10,
+ * which report 0,0) the element's top-left corner.
+ */
+function pointOf(event: MouseEvent, element: Element): { x: number; y: number } {
+  if (event.clientX !== 0 || event.clientY !== 0) return { x: event.clientX, y: event.clientY };
+  const rect = element.getBoundingClientRect();
+  return { x: rect.left, y: rect.bottom };
+}
+
 /** Elements that contain a protected area can't be selected: hiding or replacing them would change it. */
 const containsProtected = (element: Element) => element.querySelector(`[${PROTECTED_ATTRIBUTE}]`) !== null;
 
@@ -48,6 +61,7 @@ const containsProtected = (element: Element) => element.querySelector(`[${PROTEC
  */
 export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: boolean; patches: HostPatch[]; onPatch: (patch: HostPatch, css: string) => void; onRemove: (id: string) => void }) {
   const toasts = useToasts();
+  const { routes, redact } = useIntentUIConfig();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [prompt, setPrompt] = useState("");
   const [pending, setPending] = useState(false);
@@ -68,7 +82,7 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
         const element = current && hostInstances(current.target)[current.index ?? 0];
         if (!current || !element) return;
         event.preventDefault();
-        setSelection({ element, id: current.target, point: { x: event.clientX, y: event.clientY }, current });
+        setSelection({ element, id: current.target, point: pointOf(event, patchContainer), current });
         setPrompt("");
         return;
       }
@@ -81,7 +95,7 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
         return;
       }
       const { element } = found;
-      setSelection({ element, id: element.getAttribute(ID_ATTRIBUTE)!, point: { x: event.clientX, y: event.clientY } });
+      setSelection({ element, id: element.getAttribute(ID_ATTRIBUTE)!, point: pointOf(event, element) });
       setPrompt("");
     };
     document.addEventListener("contextmenu", onContextMenu);
@@ -102,8 +116,8 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
     setPending(true);
     try {
       const result = await api<HostEditResponse>("POST", "/api/host/edit", {
-        page: selection.current?.page ?? window.location.pathname,
-        element: describeHostElement(selection.element, selection.id),
+        page: selection.current?.page ?? routeFor(window.location.pathname, routes),
+        element: describeHostElement(selection.element, selection.id, redact),
         index: Math.max(0, hostInstances(selection.id).indexOf(selection.element)),
         prompt: prompt.trim(),
         current: selection.current,
@@ -111,7 +125,7 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
       if (result.status === "declined") {
         toasts.add({ title: "Couldn't make that change", description: result.reason, variant: "error" });
       } else {
-        onPatch(result.patch, result.css);
+        onPatch({ ...result.patch, fingerprint: fingerprintOf(selection.element) }, result.css);
         toasts.add({ title: "Updated", description: result.summary });
         setSelection(null);
       }

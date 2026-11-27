@@ -1,4 +1,5 @@
 import type { Connection } from "./connections/types";
+import type { GenerationContext, ModelUsage } from "./generation";
 import type { ConnectionsStore } from "./store/ConnectionsStore";
 import type { WorkspaceDirectory } from "./store/WorkspaceDirectory";
 import type { WorkspaceStore } from "./store/WorkspaceStore";
@@ -29,4 +30,16 @@ export interface Env extends Bindings {
   basePath: string;
   /** Include the demo HR data source (the standalone app's example; off for hosts). */
   demoData: boolean;
+  /** The standalone app's single user keeps the directory it has always used. */
+  legacyDirectory: boolean;
+  /** Front-end origins other than the Worker's (the handler's `allowedOrigins`). */
+  allowedOrigins: readonly string[];
+  /** Aborted when the client goes away (or the request is cancelled); model calls stop with it. */
+  signal: AbortSignal;
+  /** Stops this request's remaining work, e.g. when a stream's client disconnects. */
+  cancel: () => void;
+  /** Set when this request runs the model (see generation.ts). */
+  generation: GenerationContext | null;
+  /** Reports each model call's usage to the host (its `onUsage` option). */
+  reportUsage: (usage: ModelUsage) => void;
 }

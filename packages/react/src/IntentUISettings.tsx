@@ -7,6 +7,7 @@ import { Text } from "@cloudflare/kumo/components/text";
 import { useContext, useState } from "react";
 import { ConnectionsSection } from "../../../src/features/connections";
 import { IntentUIContextInternal } from "./context";
+import { appliesOn } from "./routes";
 
 type Tab = "sources" | "customizations";
 
@@ -23,7 +24,7 @@ export function IntentUISettings({ open, onOpenChange }: { open: boolean; onOpen
   const [tab, setTab] = useState<Tab>("sources");
   if (!context) return null;
   const { mutationsEnabled, setMutationsEnabled, patchStatus, patches, removePatch } = context;
-  const onThisPage = patches.filter((patch) => patch.page === undefined || patch.page === window.location.pathname);
+  const onThisPage = patches.filter((patch) => appliesOn(patch.page, window.location.pathname));
 
   return (
     <LayerDialog.Root open={open} onOpenChange={onOpenChange}>

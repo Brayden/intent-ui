@@ -4,7 +4,9 @@ import { Loader } from "@cloudflare/kumo/components/loader";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { AppPathsContext, type AppPaths } from "../../../src/app/paths";
 import { createWorkspace, WorkspacePage } from "../../../src/features/workspace";
+import { useIntentUIConfig } from "./config";
 import { useIntentUI } from "./context";
+import { navigate as historyNavigate } from "../../../src/app/router";
 
 type GeneratedPageProps = {
   /**
@@ -29,9 +31,10 @@ const subscribe = (onChange: () => void) => {
 
 /** The sub-page and route params under `basePath` in the current URL. */
 function useLocationUnder(basePath: string): { pageId?: string; params: Record<string, string> } {
-  const location = useSyncExternalStore(subscribe, () => window.location.pathname + window.location.search);
+  // No location while server rendering: the page renders on the client.
+  const location = useSyncExternalStore(subscribe, () => window.location.pathname + window.location.search, () => basePath);
   return useMemo(() => {
-    const url = new URL(location, window.location.origin);
+    const url = new URL(location, "http://host"); // only the path and query are read
     const rest = url.pathname.startsWith(basePath) ? url.pathname.slice(basePath.length) : "";
     const pageId = rest.split("/").filter(Boolean)[0];
     return { pageId: pageId && decodeURIComponent(pageId), params: Object.fromEntries(url.searchParams) };
@@ -45,6 +48,7 @@ function useLocationUnder(basePath: string): { pageId?: string; params: Record<s
  */
 export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page", children }: GeneratedPageProps): ReactElement {
   const { mutationsEnabled, setMutationsEnabled } = useIntentUI();
+  const { navigate } = useIntentUIConfig();
   const base = basePath.replace(/\/+$/, "");
   const { pageId, params } = useLocationUnder(base);
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -71,8 +75,9 @@ export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page",
         return `${base}/${encodeURIComponent(target)}${query ? `?${query}` : ""}`;
       },
       home: null,
+      navigate: navigate ? (href, options = {}) => navigate(href, options) : historyNavigate,
     }),
-    [base],
+    [base, navigate],
   );
 
   if (!mutationsEnabled) {

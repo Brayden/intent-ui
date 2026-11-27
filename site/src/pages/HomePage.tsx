@@ -39,9 +39,12 @@ export function HomePage() {
           where you go next, and saved as a document anyone can reload, replay and render with their own components.
         </p>
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <LinkButton href="/rfc" onClick={onInternalClick} variant="primary" size="lg">
-            Read the RFC
+          <LinkButton href="/docs" onClick={onInternalClick} variant="primary" size="lg">
+            Get started
             <ArrowRight weight="bold" />
+          </LinkButton>
+          <LinkButton href="/rfc" onClick={onInternalClick} variant="secondary" size="lg">
+            Read the RFC
           </LinkButton>
           {/* <LinkButton href={REPO_URL} external variant="secondary" size="lg" icon={GithubLogo}>
             View on GitHub

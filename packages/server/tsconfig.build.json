@@ -13,5 +13,5 @@
     "outDir": "dist/types",
     "types": ["@cloudflare/workers-types"]
   },
-  "files": ["src/index.ts", "../../worker/raw.d.ts", "../../worker/node-async-hooks.d.ts"]
+  "files": ["src/index.ts", "src/token.ts", "../../worker/raw.d.ts", "../../worker/node-async-hooks.d.ts"]
 }

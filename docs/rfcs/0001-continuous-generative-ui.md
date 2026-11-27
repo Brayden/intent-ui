@@ -524,3 +524,7 @@ phase can run in parallel.
 - [ADR 0013: Interactive data: inputs drive the URL, the URL drives loaders](../decisions/0013-interactive-data-inputs-drive-the-url.md)
 - [ADR 0014: Data connections are remote MCP servers behind a thin gatekeeper](../decisions/0014-data-connections-mcp-with-a-gatekeeper.md)
 - [ADR 0015: Connections have an access level; read-only credentials make every tool a read](../decisions/0015-connection-access-levels.md)
+- [ADR 0016: Cache prompts, and list large tool catalogs compactly](../decisions/0016-prompt-caching-and-compact-tool-catalogs.md)
+- [ADR 0017: Progressive compose: render the page as the model writes it](../decisions/0017-progressive-compose.md)
+- [ADR 0018: SDK hardening for production hosts](../decisions/0018-sdk-production-hardening.md)
+- [ADR 0019: A managed API with publishable keys](../decisions/0019-managed-api-and-publishable-keys.md)

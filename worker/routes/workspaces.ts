@@ -13,7 +13,7 @@ import {
   type WorkspaceResponse,
 } from "../../shared/api";
 import { blankWorkspace, pickRoute, workspaceTitle } from "../../shared/spec";
-import { computePage } from "../data/views";
+import { computePage, snapshotsAfter } from "../data/views";
 import { listTools } from "../connections/registry";
 import { routeResearch } from "../research/routeResearch";
 import type { Env } from "../env";
@@ -25,8 +25,8 @@ import { checkWorkspace, parseTemplate } from "../workspaces/validate";
 export type Params = Record<string, string>;
 
 export const store = (env: Env, id: string) => env.WORKSPACES.get(env.WORKSPACES.idFromName(id));
-/** The user's directory ("local", the standalone app's user, keeps the original instance). */
-const directory = (env: Env) => env.DIRECTORY.get(env.DIRECTORY.idFromName(env.user === "local" ? "directory" : `directory:${env.user}`));
+/** The user's directory (the standalone app's single user keeps the original instance). */
+const directory = (env: Env) => env.DIRECTORY.get(env.DIRECTORY.idFromName(env.legacyDirectory ? "directory" : `directory:${env.user}`));
 
 /** Throws a 404 unless the current user owns the workspace (indistinguishable from not existing). */
 export async function assertOwns(env: Env, id: string): Promise<void> {
@@ -84,7 +84,7 @@ export async function refreshData(request: Request, env: Env, { id = "" }: Param
   const resolve = routeResearch(env, store(env, id), listTools());
   const { views } = await computePage(stored.spec, pageId, pickRoute(page, route), { resolveResearch: resolve }, blocks);
   // Pages with params show different data per URL, so their views aren't saved as snapshots.
-  if (page && Object.keys(page.params).length === 0) await store(env, id).saveViews(JSON.stringify({ ...stored.views, ...views }));
+  if (page && Object.keys(page.params).length === 0) await store(env, id).saveViews(JSON.stringify(snapshotsAfter(stored.views, views)));
   const body: RefreshResponse = { views };
   return Response.json(body);
 }

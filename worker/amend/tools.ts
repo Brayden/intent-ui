@@ -73,7 +73,7 @@ function blockIssues(request: AmendRequest, ops: BlockOp[], tools: ToolInfo[]): 
   const next = applyBlockOps(request.tree, ops);
   const routeIssues = request.page ? routeWriteIssues(next, request.page.params) : [];
   const changed = new Set(ops.flatMap((op) => (op.op === "upsert" ? [op.id] : [])));
-  return [...validateBlockTree(next, { overlay: request.kind === "overlay" }), ...lintDialogActions(next, changed), ...validateActions(next, tools), ...routeIssues];
+  return [...validateBlockTree(next, { overlay: request.kind === "overlay", generated: true }), ...lintDialogActions(next, changed), ...validateActions(next, tools), ...routeIssues];
 }
 
 /** Validates page changes: allowed only for page blocks; layout, placements, and new blocks. */
@@ -81,7 +81,7 @@ function pageIssues(request: AmendRequest, page: PageChanges, tools: ToolInfo[])
   if (!request.page) return ["Page changes aren't possible here (overlays can't change the page)"];
   const { issues } = applyPageChanges(request.page.layout, request.page.blocks, page);
   for (const block of page.newBlocks) {
-    for (const issue of [...validateBlockTree(block), ...lintDialogActions(block), ...validateActions(block, tools), ...routeWriteIssues(block, request.page.params)]) {
+    for (const issue of [...validateBlockTree(block, { generated: true }), ...lintDialogActions(block), ...validateActions(block, tools), ...routeWriteIssues(block, request.page.params)]) {
       issues.push(`new block "${block.id}": ${issue}`);
     }
   }

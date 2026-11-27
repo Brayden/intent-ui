@@ -17,4 +17,5 @@ export * from "./kumo/inputs";
 export * from "./kumo/charts";
 export { lintDialogActions, validateBlockTree } from "./validate";
 export { describeCatalog } from "./describe";
+export { checkDefinition, configureCatalog, isAvailable, type CatalogConfig, type ComponentTypeDefinition } from "./configure";
 export type { CatalogProps, CatalogType } from "./props";

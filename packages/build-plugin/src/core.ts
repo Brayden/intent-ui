@@ -5,10 +5,12 @@ import { transformAsync, types as t, type NodePath, type PluginObj } from "@babe
  * part of a page (hide it, move it, put generated UI next to it) without the host annotating
  * anything. Elements written inside <Protected> are left untagged.
  *
- * Ids are "<file>:<Component>:<n>": the source file relative to the Vite root, the nearest
- * enclosing component (or function), and the element's position within it. They survive edits
- * elsewhere in the file and other files; a change inside the same component can shift <n>, which
- * is why patches also keep a fingerprint and are reported as orphaned rather than guessed.
+ * Ids are "<component>.<n>": a short hash of the source file (relative to the project root) and
+ * the nearest enclosing component (or function), then the element's position within it. Hashing
+ * keeps file paths out of production HTML; the readable form is added as `data-iui-src` in
+ * development. Ids survive edits elsewhere in the file and in other files; a change inside the
+ * same component can shift <n>, so patches also keep a fingerprint of their target, and the SDK
+ * re-finds it within the same component or reports it as orphaned (never guesses).
  */
 
 /** Options for every build tool's plugin. */
@@ -21,6 +23,22 @@ export type IntentUIPluginOptions = {
   /** The attribute to add. Must match the SDK's ID_ATTRIBUTE. */
   attribute?: string;
 };
+
+/** Where the readable id ("<file>:<Component>:<n>") goes in development builds. */
+export const SOURCE_ATTRIBUTE = "data-iui-src";
+
+/** FNV-1a: a short, stable, dependency-free hash (not for security). */
+export function shortHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36).padStart(7, "0");
+}
+
+/** The id for the n-th element of `owner` in `file`. */
+export const elementId = (file: string, owner: string, n: number) => `${shortHash(`${file}:${owner}`)}.${n}`;
 
 const PROTECTED_ATTRIBUTE = "data-iui-protected";
 
@@ -55,7 +73,7 @@ function enclosingName(path: NodePath): string {
   return "module";
 }
 
-function tagger(file: string, attribute: string, protectedComponents: Set<string>): PluginObj {
+function tagger(file: string, attribute: string, protectedComponents: Set<string>, readable: boolean): PluginObj {
   const counters = new Map<string, number>();
   return {
     name: "intent-ui-tag",
@@ -81,7 +99,8 @@ function tagger(file: string, attribute: string, protectedComponents: Set<string
         const owner = enclosingName(path);
         const n = counters.get(owner) ?? 0;
         counters.set(owner, n + 1);
-        attributes.push(t.jsxAttribute(t.jsxIdentifier(attribute), t.stringLiteral(`${file}:${owner}:${n}`)));
+        attributes.push(t.jsxAttribute(t.jsxIdentifier(attribute), t.stringLiteral(elementId(file, owner, n))));
+        if (readable) attributes.push(t.jsxAttribute(t.jsxIdentifier(SOURCE_ATTRIBUTE), t.stringLiteral(`${file}:${owner}:${n}`)));
       },
     },
   };
@@ -91,7 +110,7 @@ function tagger(file: string, attribute: string, protectedComponents: Set<string
 export async function tagSource(
   code: string,
   file: string,
-  options: { attribute?: string; protectedComponents?: string[]; sourceMaps?: boolean } = {},
+  options: { attribute?: string; protectedComponents?: string[]; sourceMaps?: boolean; development?: boolean } = {},
 ): Promise<{ code: string; map?: unknown } | null> {
   const result = await transformAsync(code, {
     filename: file,
@@ -99,7 +118,7 @@ export async function tagSource(
     configFile: false,
     sourceMaps: options.sourceMaps ?? true,
     parserOpts: { plugins: ["jsx", "typescript"] },
-    plugins: [tagger(file, options.attribute ?? "data-iui-id", new Set(options.protectedComponents ?? ["Protected"]))],
+    plugins: [tagger(file, options.attribute ?? "data-iui-id", new Set(options.protectedComponents ?? ["Protected"]), options.development ?? false)],
   });
   return result?.code ? { code: result.code, map: result.map ?? undefined } : null;
 }

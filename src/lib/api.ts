@@ -11,24 +11,46 @@ export class ApiRequestError extends Error {
   }
 }
 
-let apiBase = "/api";
+/** How the client reaches the Intent UI server. Set once by the app, or by the SDK's provider. */
+export type ApiConfig = {
+  /** Where the server handler is mounted. The app uses "/api"; the SDK defaults to "/intent-ui/api". */
+  base: string;
+  /** The fetch to use, e.g. one that adds credentials for a cross-origin API. */
+  fetch: typeof fetch;
+  /** Extra headers on every request, e.g. an Authorization token. */
+  headers?: () => HeadersInit | Promise<HeadersInit>;
+};
+
+let config: ApiConfig = { base: "/api", fetch: (...args) => fetch(...args) };
 
 /**
- * Where the Intent UI server handler is mounted. The app uses "/api"; a host embedding the SDK may
- * mount it elsewhere (e.g. "/intent-ui/api"). Callers keep writing "/api/..." paths.
+ * Configures every API call. Module-level because the generated UI calls the API from plain
+ * functions; there is one Intent UI client per page (one provider).
  */
+export function configureApi(next: Partial<ApiConfig>): void {
+  config = { ...config, ...next, base: (next.base ?? config.base).replace(/\/+$/, "") };
+}
+
+/** Where the Intent UI server handler is mounted (see `configureApi`). */
 export function setApiBase(base: string): void {
-  apiBase = base.replace(/\/+$/, "");
+  configureApi({ base });
 }
 
 /** Resolves an "/api/..." path against the configured base. */
 export function apiUrl(path: string): string {
-  return path.startsWith("/api") ? apiBase + path.slice("/api".length) : path;
+  return path.startsWith("/api") ? config.base + path.slice("/api".length) : path;
+}
+
+/** The configured fetch, with the configured headers merged into `init`. */
+async function send(path: string, init: RequestInit): Promise<Response> {
+  const headers = new Headers(config.headers ? await config.headers() : undefined);
+  for (const [name, value] of new Headers(init.headers)) headers.set(name, value);
+  return config.fetch(apiUrl(path), { ...init, headers });
 }
 
 /** JSON request to the Worker's /api. Throws `ApiRequestError` with the server's message. */
 export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
-  const response = await fetch(apiUrl(path), {
+  const response = await send(path, {
     method,
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -47,7 +69,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: st
  * fails before streaming starts (e.g. validation), like `api`.
  */
 export async function apiStream<E>(path: string, body: unknown, onEvent: (event: E) => void, signal?: AbortSignal): Promise<void> {
-  const response = await fetch(apiUrl(path), {
+  const response = await send(path, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
     body: JSON.stringify(body),

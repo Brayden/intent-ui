@@ -26,7 +26,8 @@ function fromStorage(): boolean | null {
 }
 
 export function useMutationsSwitch(defaultEnabled: boolean): { enabled: boolean; setEnabled: (enabled: boolean) => void } {
-  const [enabled, setState] = useState(() => fromUrl() ?? fromStorage() ?? defaultEnabled);
+  // On the server there's no URL or storage: render the default (the browser's choice applies on load).
+  const [enabled, setState] = useState(() => (typeof window === "undefined" ? defaultEnabled : (fromUrl() ?? fromStorage() ?? defaultEnabled)));
 
   useEffect(() => {
     document.documentElement.setAttribute(STATE_ATTRIBUTE, enabled ? "on" : "off");

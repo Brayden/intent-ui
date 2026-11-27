@@ -21,7 +21,8 @@ if (process.env.NODE_ENV !== "production") {
 
 await $`rm -rf ${pkg}/dist`;
 const result = await Bun.build({
-  entrypoints: [`${pkg}/src/index.ts`],
+  // index: the SDK; catalog: defineCatalog/defineComponentType, with no React (Workers import it too).
+  entrypoints: [`${pkg}/src/index.ts`, `${pkg}/src/catalog.ts`],
   outdir: `${pkg}/dist`,
   target: "browser",
   format: "esm",
@@ -80,4 +81,11 @@ for (const file of new Bun.Glob("**/*.d.ts").scanSync(`${pkg}/dist/types/package
     if (/\bbigint\b|Promise</.test(line)) throw new Error(`${file}: a component returns ReactNode, which React 18 can't use as JSX. Declare a ReactElement return type:\n${line.slice(0, 200)}`);
   }
 }
+// One types entry at the package root (tsc mirrors the repo's folders under dist/types).
+await Bun.write(`${pkg}/dist/index.d.ts`, `export * from "./types/packages/react/src/index";\n`);
+await Bun.write(`${pkg}/dist/catalog.d.ts`, `export * from "./types/packages/react/src/catalog";\n`);
+// A client-only module for React Server Components hosts (Next.js app router).
+const entry = `${pkg}/dist/index.js`;
+await Bun.write(entry, `"use client";\n${await Bun.file(entry).text()}`);
+
 console.log(`built ${result.outputs.map((o) => o.path.slice(root.length + 1)).join(", ")}, styles.css + types`);

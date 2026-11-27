@@ -77,7 +77,7 @@ export async function editHost(env: Env, request: HostEditRequest, tools: ToolIn
     }
 
     const block = change.block!;
-    const issues = [...validateBlockTree(block).map((issue) => `block: ${issue}`), ...actionIssues(block), ...hostSourceIssues(block)];
+    const issues = [...validateBlockTree(block, { generated: true }).map((issue) => `block: ${issue}`), ...actionIssues(block), ...hostSourceIssues(block)];
     if (issues.length > 0) return { ok: false, issues };
     // Dry run: real data from the user's connections, as it'll be shown.
     const results = await runHostSources(block);

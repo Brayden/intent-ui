@@ -10,10 +10,11 @@ export { ConnectionsStore } from "./store/ConnectionsStore";
 export { WorkspaceDirectory } from "./store/WorkspaceDirectory";
 export { WorkspaceStore } from "./store/WorkspaceStore";
 
-const intentUI = createIntentUIHandler({ basePath: "/api", demoData: true });
+// One local user. Hosts embedding the SDK pass their own `session` instead.
+const intentUI = createIntentUIHandler({ basePath: "/api", demoData: true, legacyDirectory: true, session: () => ({ userId: "local" }) });
 
 export default {
-  async fetch(request, env): Promise<Response> {
-    return (await intentUI(request, env)) ?? new Response("Not found", { status: 404 });
+  async fetch(request, env, ctx): Promise<Response> {
+    return (await intentUI(request, env, ctx)) ?? new Response("Not found", { status: 404 });
   },
 } satisfies ExportedHandler<Bindings>;

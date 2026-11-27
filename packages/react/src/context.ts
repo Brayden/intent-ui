@@ -3,8 +3,10 @@ import type { HostPatch } from "../../../shared/api";
 import type { PatchStatus } from "./patches";
 
 export type IntentUIContextValue = {
-  /** Where the server handler is mounted, e.g. "/api". */
+  /** Where the server handler is mounted, e.g. "/intent-ui/api". */
   endpoint: string;
+  /** Whether this user may change the host's pages (the provider's `canEdit`). */
+  canEdit: boolean;
   /** The master switch: false shows the host's default UI with nothing from Intent UI. */
   mutationsEnabled: boolean;
   setMutationsEnabled: (enabled: boolean) => void;

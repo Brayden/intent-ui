@@ -8,7 +8,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { DraftStreamEvent, Template, WorkspaceResponse } from "../../../../shared/api";
 import { missingParams as missingRouteParams, pickRoute, routeDependentBlocks, routeFromItem, type Block } from "../../../../shared/spec";
 import { useAppPaths } from "../../../app/paths";
-import { navigate } from "../../../app/router";
 import { ChangePrompt, useAmend } from "../../amend";
 import { CommandMenu, useCommandShortcut, useShortcut } from "../../command";
 import { blockContext, OverlayHost, useIntentRuntime } from "../../intents";
@@ -85,7 +84,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
   );
 
   const goTo = useCallback(
-    (target: string, values: Record<string, string> = {}) => navigate(paths.page(stored.id, target, values)),
+    (target: string, values: Record<string, string> = {}) => paths.navigate(paths.page(stored.id, target, values)),
     [stored.id, paths],
   );
 
@@ -95,7 +94,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
       const next = { ...route };
       if (value === undefined || value === null || String(value).trim() === "") delete next[name];
       else next[name] = String(value);
-      navigate(paths.page(stored.id, pageId, next), { replace, scroll: false });
+      paths.navigate(paths.page(stored.id, pageId, next), { replace, scroll: false });
     },
     [route, stored.id, pageId, paths],
   );
@@ -132,10 +131,10 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
             updateDraft(builtId, event);
             if (first) {
               rememberBuild(stored.id, builtId, request);
-              navigate(paths.page(stored.id, builtId, event.route ?? {}));
+              paths.navigate(paths.page(stored.id, builtId, event.route ?? {}));
             } else if (event.route && currentPage.current === builtId) {
               // Its params are known: show the item's values in the URL.
-              navigate(paths.page(stored.id, builtId, event.route), { replace: true, scroll: false });
+              paths.navigate(paths.page(stored.id, builtId, event.route), { replace: true, scroll: false });
             }
           } else if (builtId) updateDraft(builtId, event);
         });
@@ -148,7 +147,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
         addPage(result.page, result.changes);
         merge(result.views);
         if (currentPage.current === result.page.id) {
-          navigate(paths.page(stored.id, result.page.id, result.route), { replace: true, scroll: false });
+          paths.navigate(paths.page(stored.id, result.page.id, result.route), { replace: true, scroll: false });
           toasts.add({ title: "Built", description: `${result.summary} Opens instantly next time.`, variant: "success" });
         } else {
           toasts.add({

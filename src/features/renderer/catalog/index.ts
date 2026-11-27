@@ -96,9 +96,13 @@ const COMPONENTS: Record<string, CatalogComponent> = {
 
 export type CatalogEntry = { spec: CatalogSpec; component: CatalogComponent | undefined };
 
-/** Shared catalog specs joined with their React implementations, keyed by type. */
-export const catalog: Record<string, CatalogEntry> = Object.fromEntries(
-  Object.values(CATALOG).map((spec) => [spec.type, { spec, component: COMPONENTS[spec.type] }]),
-);
+/**
+ * A type's catalog spec joined with its built-in implementation (none for an app's own types,
+ * which only render through bindings). Looked up live, so types an app adds at startup count.
+ */
+export function catalogEntry(type: string): CatalogEntry | undefined {
+  const spec = CATALOG[type];
+  return spec ? { spec, component: COMPONENTS[type] } : undefined;
+}
 
 export type { CatalogComponent, CatalogComponentProps } from "./types";

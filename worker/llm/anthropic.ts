@@ -1,5 +1,6 @@
 import { HttpError } from "../lib/http";
 import type { Env } from "../env";
+import { toModelUsage } from "../generation";
 
 /* Minimal Anthropic Messages API client over fetch (no SDK needed in the Worker). */
 
@@ -93,7 +94,9 @@ async function post(env: Env, request: MessageRequest, stream: boolean): Promise
         "anthropic-version": API_VERSION,
         ...(beta ? { "anthropic-beta": beta } : {}),
       },
-      body: JSON.stringify({ model: env.ANTHROPIC_MODEL ?? DEFAULT_MODEL, max_tokens: 8192, ...cacheable(body), ...(stream ? { stream: true } : {}) }),
+      body: JSON.stringify({ model: modelOf(env), max_tokens: 8192, ...cacheable(body), ...(stream ? { stream: true } : {}) }),
+      // Stop paying for output nobody will read when the client goes away.
+      signal: env.signal,
     });
   let response = await send(request);
   const eager = request.tools?.some((tool) => "eager_input_streaming" in tool);
@@ -118,7 +121,7 @@ async function post(env: Env, request: MessageRequest, stream: boolean): Promise
 /** Sends one Messages API request. Throws an HttpError the client can display on failure. */
 export async function createMessage(env: Env, request: MessageRequest): Promise<MessageResponse> {
   const body = (await (await post(env, request, false)).json()) as MessageResponse;
-  logUsage(body.usage);
+  recordUsage(env, body.usage);
   return body;
 }
 
@@ -206,13 +209,21 @@ export async function streamMessage(env: Env, request: MessageRequest, onToolInp
     if (done) break;
   }
   const body: MessageResponse = { content: blocks.filter(Boolean) as ContentBlock[], stop_reason: stopReason, usage };
-  logUsage(usage);
+  recordUsage(env, usage);
   return body;
 }
 
-/** One line per request, to see what generation costs and whether the cache is hit. */
-function logUsage(usage: Record<string, number> | undefined): void {
+const modelOf = (env: Env) => env.ANTHROPIC_MODEL ?? DEFAULT_MODEL;
+
+/** Reports a call's usage to the host (`onUsage`) and logs it. */
+function recordUsage(env: Env, usage: Record<string, number> | undefined): void {
   if (!usage) return;
+  env.reportUsage(toModelUsage(modelOf(env), usage));
+  logUsage(usage);
+}
+
+/** One line per request, to see what generation costs and whether the cache is hit. */
+function logUsage(usage: Record<string, number>): void {
   const fresh = usage.input_tokens ?? 0;
   const written = usage.cache_creation_input_tokens ?? 0;
   const read = usage.cache_read_input_tokens ?? 0;

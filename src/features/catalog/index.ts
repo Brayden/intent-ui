@@ -1,1 +1,1 @@
-export { CatalogGallery } from "./CatalogGallery";
+export { CATALOG_GROUPS, CatalogEntry, CatalogExample, CatalogGallery } from "./CatalogGallery";

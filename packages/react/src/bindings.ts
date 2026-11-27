@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
-import type { CatalogProps, CatalogType } from "../../../shared/catalog";
-import type { CatalogComponentProps } from "../../../src/features/renderer";
+import type { z } from "zod";
+import type { DefinedComponentType } from "./catalog";
+import { CATALOG, type CatalogProps, type CatalogType } from "../../../shared/catalog";
+import type { CatalogComponent, CatalogComponentProps } from "../../../src/features/renderer";
 
 /**
  * What a binding for catalog type K receives:
@@ -16,8 +18,8 @@ export type BindingProps<K extends CatalogType> = CatalogComponentProps<CatalogP
 /** Host components for catalog types. Any type left out uses the built-in Kumo implementation. */
 export type ComponentBindings = { [K in CatalogType]?: ComponentType<BindingProps<K>> };
 
-/** Children rendered by their parent: bind the parent instead. */
-const RENDERED_BY_PARENT = new Set<string>(["DataColumn", "MenuItem", "DialogAction"]);
+/** Children rendered by their parent (DataColumn, MenuItem, TabPanel, …): bind the parent instead. */
+const RENDERED_BY_PARENT = new Set(Object.values(CATALOG).flatMap((spec) => (spec.parent ? [spec.type] : [])));
 
 /** Identity helper that type-checks a bindings object. Warns (in development) about bindings that won't apply. */
 export function defineBindings(bindings: ComponentBindings): ComponentBindings {
@@ -27,4 +29,15 @@ export function defineBindings(bindings: ComponentBindings): ComponentBindings {
     }
   }
   return bindings;
+}
+
+/**
+ * The binding for one of your own component types (see `defineComponentType`), with its props
+ * typed from the schema. Spread it into `defineBindings({ ... })`.
+ */
+export function bindComponent<T extends string, P extends z.ZodType>(
+  definition: DefinedComponentType<T, P>,
+  component: ComponentType<CatalogComponentProps<z.output<P>>>,
+): Record<T, CatalogComponent> {
+  return { [definition.type]: component as unknown as CatalogComponent } as Record<T, CatalogComponent>;
 }

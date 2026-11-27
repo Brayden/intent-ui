@@ -929,7 +929,7 @@
       ]
     }
   },
-  "$id": "https://intent-ui.dev/spec/0.1/document.schema.json",
+  "$id": "https://intent-ui.com/spec/0.1/document.schema.json",
   "title": "IAP document",
   "description": "A persisted Intents and Persistence document (RFC 0003 §3)."
 }

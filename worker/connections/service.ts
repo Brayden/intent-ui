@@ -15,6 +15,7 @@ import {
   type Tokens,
 } from "../mcp/oauth";
 import { governTool, type ToolPolicy } from "./policy";
+import { stateFor } from "./oauthState";
 
 /** A connection as stored, credentials included. Never sent to the browser as is (see `summarize`). */
 export type StoredConnection = {
@@ -176,7 +177,7 @@ export async function startAuthorization(env: Env, connection: StoredConnection,
   const reuse = connection.client && (connection.ownClient || connection.clientRedirectUri === redirectUri);
   const client = reuse && connection.client ? connection.client : await registerClient(discovery.metadata, redirectUri);
   const verifier = randomToken();
-  const state = randomToken(16);
+  const state = stateFor(env.user, randomToken(16));
   await save(env, { ...connection, discovery, client, clientRedirectUri: connection.ownClient ? undefined : redirectUri, status: "needs_auth", error: undefined });
   const pending: Pending = { id: connection.id, verifier, redirectUri, returnTo };
   await connectionsStore(env).putPending(state, JSON.stringify(pending));

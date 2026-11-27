@@ -27,10 +27,30 @@ From the repo root, in two terminals:
 
 ```sh
 npm run dev           # the Intent UI app + Worker on http://localhost:5173 (needs .dev.vars)
-npm run dev:example   # this host on http://localhost:5174 (proxies /api to 5173)
+npm run dev:example   # this host on http://localhost:5174 (proxies /api to 5173); or `npm run dev` in examples/host
 ```
 
 Open http://localhost:5174.
 
-OAuth connections currently return to the Intent UI app (5173) after sign-in rather than to this
-host; token-based connections work from here. See `packages/README.md` for what's next.
+## Run it against the managed API
+
+The same example can use the hosted version, with only a publishable key, as a customer would:
+
+```sh
+cp site/.dev.vars.example site/.dev.vars   # set PROJECT_SECRETS_KEY (encrypts projects' Anthropic keys)
+npm --prefix site install                  # once
+npm run dev:site                           # the site: dashboard + managed API on http://localhost:5175
+npm run setup:managed-example              # dev account + project with your Anthropic key (from .dev.vars),
+                                           # allows :5174, writes examples/host/.env.local
+npm run dev:example                        # this host on http://localhost:5174
+```
+
+The header says **Intent UI: managed API** when it's using the key from `.env.local`
+(`VITE_INTENT_UI_PUBLISHABLE_KEY`, `VITE_INTENT_UI_API_URL`); see `.env.example`. Usage shows up
+in the dashboard at http://localhost:5175/dashboard. Delete `.env.local` to go back to the
+self-hosted Worker. Generated views are listed per mode, since each mode has its own server.
+
+The publishable key goes in `.env.local`, not `.dev.vars`: `.dev.vars` holds a Worker's secrets,
+and the key is used by the browser (it's meant to be public, and only works from allowed origins).
+
+OAuth connections return to the page you started from on either setup.

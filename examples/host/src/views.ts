@@ -6,7 +6,10 @@ import { useCallback, useState } from "react";
  */
 export type View = { id: string; title: string };
 
-const KEY = "acme:views";
+import { intentUIMode } from "./intentUI";
+
+// Documents live on the server this mode uses, so each mode keeps its own list.
+const KEY = `acme:views:${intentUIMode}`;
 
 function load(): View[] {
   try {

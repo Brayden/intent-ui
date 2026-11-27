@@ -4,6 +4,7 @@ import { tagSource, type IntentUIPluginOptions } from "./core";
 type LoaderContext = {
   resourcePath: string;
   rootContext: string;
+  mode?: string;
   async(): (error: Error | null, code?: string, map?: unknown) => void;
   getOptions?(): Partial<IntentUIPluginOptions>;
 };
@@ -18,7 +19,7 @@ export default function intentUILoader(this: LoaderContext, source: string): voi
   const root = this.rootContext.replace(/\/+$/, "");
   const file = this.resourcePath.startsWith(`${root}/`) ? this.resourcePath.slice(root.length + 1) : this.resourcePath;
   if (!source.includes("<")) return callback(null, source);
-  tagSource(source, file, { attribute: options.attribute, protectedComponents: options.protectedComponents })
+  tagSource(source, file, { attribute: options.attribute, protectedComponents: options.protectedComponents, development: this.mode === "development" })
     .then((result) => callback(null, result?.code ?? source, result?.map ?? undefined))
     .catch((error: Error) => callback(error));
 }

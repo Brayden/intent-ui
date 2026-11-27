@@ -42,9 +42,16 @@ export const HostBlockSchema = BlockTreeSchema.extend({
 });
 export type HostBlock = z.infer<typeof HostBlockSchema>;
 
+/** What identifies a target beyond its id, to re-find it after a host release shifts ids. */
+export const HostFingerprintSchema = z.object({ tag: z.string(), text: z.string().max(200) });
+export type HostFingerprint = z.infer<typeof HostFingerprintSchema>;
+
 const base = {
   id: z.string().min(1),
-  /** The host page (pathname) it applies to; omitted for elements on every page. */
+  /**
+   * The host page it applies to: a pathname ("/billing") or a route pattern ("/users/:id",
+   * "/docs/*"); omitted for elements on every page.
+   */
   page: z.string().optional(),
   /** The target's `data-iui-id`. */
   target: z.string().min(1),
@@ -55,6 +62,8 @@ const base = {
   index: z.number().int().nonnegative().optional(),
   /** What the user asked for, kept so the change can be revised later. */
   prompt: z.string().optional(),
+  /** The target when the patch was made; used only when `target` no longer resolves. */
+  fingerprint: HostFingerprintSchema.optional(),
 };
 
 export const HostPatchSchema = z.discriminatedUnion("op", [

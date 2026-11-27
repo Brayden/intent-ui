@@ -20,12 +20,24 @@ export function extractHostData(element: Element): HostData {
   return { kind: "text", text: clean((element as HTMLElement).innerText ?? element.textContent).slice(0, 4000) };
 }
 
-export function describeHostElement(element: Element, id: string): HostElement {
+/** How much of an element's text is sent to the model with a right-click change. */
+const TEXT_LIMIT = 4000;
+
+/** Applies `redact` to every string in the element's data. */
+function redactData(data: HostData, redact: (text: string) => string): HostData {
+  if (data.kind === "text") return { ...data, text: redact(data.text) };
+  if (data.kind === "list") return { ...data, items: data.items.map(redact) };
+  return { ...data, columns: data.columns.map(redact), rows: data.rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [redact(key), redact(value)]))) };
+}
+
+/** What the model sees of the selected element, after the host's `redact`. */
+export function describeHostElement(element: Element, id: string, redact: (text: string, element: Element) => string = (text) => text): HostElement {
+  const scrub = (text: string) => redact(text, element);
   return {
     id,
     tag: element.tagName.toLowerCase(),
-    text: clean((element as HTMLElement).innerText ?? element.textContent).slice(0, 4000),
-    data: extractHostData(element),
+    text: scrub(clean((element as HTMLElement).innerText ?? element.textContent).slice(0, TEXT_LIMIT)),
+    data: redactData(extractHostData(element), scrub),
   };
 }
 

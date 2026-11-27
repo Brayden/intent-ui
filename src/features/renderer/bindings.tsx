@@ -8,8 +8,23 @@ import type { CatalogComponent } from "./catalog/types";
  */
 const BindingsContext = createContext<Partial<Record<string, CatalogComponent>>>({});
 
-export function ComponentBindingsProvider({ bindings, children }: { bindings: Partial<Record<string, CatalogComponent>>; children: ReactNode }) {
-  return <BindingsContext.Provider value={bindings}>{children}</BindingsContext.Provider>;
+/**
+ * What draws a type without a binding: the built-in implementation ("builtin"), nothing ("none"),
+ * or the app's own placeholder component.
+ */
+export type BindingFallback = "builtin" | "none" | CatalogComponent;
+const FallbackContext = createContext<BindingFallback>("builtin");
+
+type ProviderProps = { bindings: Partial<Record<string, CatalogComponent>>; fallback?: BindingFallback; children: ReactNode };
+
+export function ComponentBindingsProvider({ bindings, fallback, children }: ProviderProps) {
+  const inherited = useContext(FallbackContext);
+  return (
+    <FallbackContext.Provider value={fallback ?? inherited}>
+      <BindingsContext.Provider value={bindings}>{children}</BindingsContext.Provider>
+    </FallbackContext.Provider>
+  );
 }
 
 export const useComponentBindings = () => useContext(BindingsContext);
+export const useBindingFallback = () => useContext(FallbackContext);

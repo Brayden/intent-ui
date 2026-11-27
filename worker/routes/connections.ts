@@ -26,14 +26,16 @@ const originOf = (request: Request) => new URL(request.url).origin;
 
 /**
  * The page the user started from (to return to after an OAuth sign-in): the Referer, if it's on
- * this origin, so a host app's page gets the user back rather than the standalone app's home.
+ * this origin or an allowed front-end origin, so a host app's page gets the user back rather
+ * than the standalone app's home.
  */
-function returnToOf(request: Request): string | undefined {
+function returnToOf(request: Request, env: Env): string | undefined {
   const referer = request.headers.get("referer");
   if (!referer) return undefined;
   try {
     const url = new URL(referer);
-    return url.origin === originOf(request) ? `${url.pathname}${url.search}` : undefined;
+    if (url.origin === originOf(request)) return `${url.pathname}${url.search}`;
+    return env.allowedOrigins.includes(url.origin) ? url.toString() : undefined;
   } catch {
     return undefined;
   }
@@ -49,7 +51,7 @@ export async function listConnections(_request: Request, env: Env): Promise<Resp
 /** POST /api/connections — add (or reconnect) one; OAuth answers with the URL to sign in at. */
 export async function addConnection(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request, CreateConnectionRequestSchema);
-  const { connection, authUrl } = await createConnection(env, body, originOf(request), returnToOf(request));
+  const { connection, authUrl } = await createConnection(env, body, originOf(request), returnToOf(request, env));
   const response: CreateConnectionResponse = { connection: summarize(connection), authUrl };
   return Response.json(response, { status: 201 });
 }
@@ -58,7 +60,7 @@ export async function addConnection(request: Request, env: Env): Promise<Respons
 export async function reauthorize(request: Request, env: Env, { id = "" }: Params): Promise<Response> {
   const connection = await getStored(env, id);
   if (connection.auth !== "oauth") throw new HttpError(400, `${connection.name} uses a token: reconnect it with a new one`);
-  return Response.json({ authUrl: await startAuthorization(env, connection, originOf(request), returnToOf(request)) });
+  return Response.json({ authUrl: await startAuthorization(env, connection, originOf(request), returnToOf(request, env)) });
 }
 
 /** GET /api/connections/oauth/callback — where the authorization server sends the user back. */

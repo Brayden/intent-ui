@@ -2,18 +2,42 @@
   "name": "@intent-ui/react",
   "version": "0.1.0",
   "description": "Embed Intent UI in an existing React app: generated pages, right-click customization of your own pages, protected areas, component bindings, settings and a master switch.",
+  "keywords": [
+    "react",
+    "generative-ui",
+    "ai",
+    "cloudflare",
+    "intent-ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Brayden/intent-ui.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/Brayden/intent-ui#readme",
+  "bugs": {
+    "url": "https://github.com/Brayden/intent-ui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/types/packages/react/src/index.d.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./catalog": {
+      "types": "./dist/catalog.d.ts",
+      "import": "./dist/catalog.js"
     },
     "./styles.css": "./dist/styles.css"
   },
   "files": [
     "dist",
     "README.md",
-    "BINDINGS.md"
+    "BINDINGS.md",
+    "CHANGELOG.md"
   ],
   "sideEffects": [
     "*.css"
@@ -36,5 +60,6 @@
     "echarts": {
       "optional": true
     }
-  }
+  },
+  "types": "./dist/index.d.ts"
 }

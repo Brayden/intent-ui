@@ -1,5 +1,6 @@
-import { DesktopIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
+import { DesktopIcon, MoonIcon, SunIcon, SwatchesIcon } from "@phosphor-icons/react";
 import { createContext, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { ExtraCommandsContext, type Command } from "../command";
 import { ComponentBindingsProvider, type CatalogComponent } from "../renderer";
 import { useComponentBindings } from "../renderer/bindings";
 
@@ -107,8 +108,30 @@ export function PackProvider({ children }: { children: ReactNode }) {
   const state = useMemo(() => ({ pack, setPack, loading, mode, setMode }), [pack, loading, mode]);
   const bindings = useMemo(() => (active ? { ...active.bindings, ...parent } : parent), [active, parent]);
 
-  const content = <ComponentBindingsProvider bindings={bindings}>{children}</ComponentBindingsProvider>;
+  const commands = usePackCommands(state);
+  const content = (
+    <ExtraCommandsContext.Provider value={commands}>
+      <ComponentBindingsProvider bindings={bindings}>{children}</ComponentBindingsProvider>
+    </ExtraCommandsContext.Provider>
+  );
   return <PackContext.Provider value={state}>{active ? <active.Shell mode={mode}>{content}</active.Shell> : content}</PackContext.Provider>;
+}
+
+/** ⌘K commands for the same switches as the floating toggle. */
+function usePackCommands({ pack, setPack, mode, setMode }: PackState): Command[] {
+  return useMemo(() => {
+    const dark = mode === "dark" || (mode === "system" && systemDark());
+    return [
+      {
+        id: "pack",
+        title: pack === "kumo" ? "Show components in MUI" : "Show components in Kumo",
+        description: "Same page, rendered with another component library",
+        icon: <SwatchesIcon />,
+        run: () => setPack(pack === "kumo" ? "mui" : "kumo"),
+      },
+      { id: "mode", title: dark ? "Switch to light mode" : "Switch to dark mode", icon: dark ? <SunIcon /> : <MoonIcon />, run: () => setMode(dark ? "light" : "dark") },
+    ];
+  }, [pack, setPack, mode, setMode]);
 }
 
 /**

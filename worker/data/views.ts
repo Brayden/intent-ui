@@ -17,6 +17,7 @@ export async function evaluateView(
   for (const [alias, sourceId] of Object.entries(block.inputs)) {
     const result = results[sourceId];
     inputs[alias] = { status: result?.status ?? "error", fetchedAt: result?.fetchedAt, complete: result?.complete };
+    if (result?.status !== "ok") inputs[alias].error = result?.error ?? `No source "${sourceId}"`;
     bindings[alias] = result?.status === "ok" ? result.data : null;
   }
   try {
@@ -24,6 +25,23 @@ export async function evaluateView(
   } catch (error) {
     return { data: null, inputs, error: (error as Error).message };
   }
+}
+
+/** True when any of the view's inputs failed. */
+export const hasFailedInput = (view: BlockView): boolean => Object.values(view.inputs).some((input) => input.status !== "ok");
+
+/**
+ * Views to keep as the page's snapshots: a block whose inputs failed this time keeps its last
+ * good snapshot, so one failed refresh doesn't replace the data the page opens with.
+ */
+export function snapshotsAfter(previous: Record<string, BlockView>, fresh: Record<string, BlockView>): Record<string, BlockView> {
+  const next = { ...previous };
+  for (const [id, view] of Object.entries(fresh)) {
+    const before = previous[id];
+    if (hasFailedInput(view) && before && !hasFailedInput(before)) continue;
+    next[id] = view;
+  }
+  return next;
 }
 
 /**

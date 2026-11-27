@@ -1,6 +1,6 @@
 import { CommandPalette } from "@cloudflare/kumo/components/command-palette";
 import { Text } from "@cloudflare/kumo/components/text";
-import { ArrowClockwiseIcon, FileIcon, FolderIcon, HouseIcon, MagicWandIcon, PlusIcon, MoonIcon, SunIcon, SwatchesIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, FileIcon, FolderIcon, HouseIcon, MagicWandIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import type { WorkspaceSummary } from "../../../shared/api";
 import type { Page } from "../../../shared/spec";
@@ -8,7 +8,7 @@ import { useAppPaths } from "../../app/paths";
 import { navigate } from "../../app/router";
 import { createWorkspace, listWorkspaces } from "../workspace/api";
 import { buildCommandGroups, type Command, type CommandGroup } from "./commands";
-import { usePack } from "../packs";
+import { useExtraCommands } from "./extraCommands";
 
 type CommandMenuProps = {
   open: boolean;
@@ -35,8 +35,7 @@ export function CommandMenu({ open, onOpenChange, workspaceId, pages, onOpenPage
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[] | null>(null);
   // Embedded in a host (no home), the menu is about this page only: no workspace switching.
   const { home } = useAppPaths();
-  const { pack, setPack, mode, setMode } = usePack();
-  const dark = mode === "dark" || (mode === "system" && document.documentElement.dataset.mode === "dark");
+  const extras = useExtraCommands();
 
   useEffect(() => {
     if (!open || home === null) return;
@@ -56,19 +55,7 @@ export function CommandMenu({ open, onOpenChange, workspaceId, pages, onOpenPage
     };
     const actions: Command[] = [
       { id: "refresh", title: "Refresh data", description: "Re-run this page's data sources", icon: <ArrowClockwiseIcon />, run: close(onRefresh) },
-      {
-        id: "pack",
-        title: pack === "kumo" ? "Show components in MUI" : "Show components in Kumo",
-        description: "Same page, rendered with another component library",
-        icon: <SwatchesIcon />,
-        run: close(() => setPack(pack === "kumo" ? "mui" : "kumo")),
-      },
-      {
-        id: "mode",
-        title: dark ? "Switch to light mode" : "Switch to dark mode",
-        icon: dark ? <SunIcon /> : <MoonIcon />,
-        run: close(() => setMode(dark ? "light" : "dark")),
-      },
+      ...extras.map((command) => ({ ...command, run: close(command.run) })),
       ...(home === null
         ? []
         : [
@@ -100,7 +87,7 @@ export function CommandMenu({ open, onOpenChange, workspaceId, pages, onOpenPage
       openWorkspace: (workspace) => close(() => navigate(`/w/${workspace.id}`))(),
       workspaceIcon: <FolderIcon />,
     });
-  }, [query, workspaces, workspaceId, pages, onOpenPage, onGenerate, onRefresh, onOpenChange, home, pack, setPack, dark, setMode]);
+  }, [query, workspaces, workspaceId, pages, onOpenPage, onGenerate, onRefresh, onOpenChange, home, extras]);
 
   return (
     <CommandPalette.Root

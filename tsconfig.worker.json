@@ -20,5 +20,8 @@
     "worker",
     "shared",
     "packages/server/src"
+  ],
+  "exclude": [
+    "worker/test"
   ]
 }

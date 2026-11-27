@@ -34,7 +34,8 @@ const raw = {
 };
 
 const result = await Bun.build({
-  entrypoints: [`${pkg}/src/index.ts`],
+  // index: the Worker handler; token: createUserToken for any server runtime (no Worker code).
+  entrypoints: [`${pkg}/src/index.ts`, `${pkg}/src/token.ts`],
   outdir: `${pkg}/dist`,
   target: "browser",
   format: "esm",
@@ -49,4 +50,7 @@ if (!result.success) {
 }
 
 await $`${root}/node_modules/.bin/tsc -p ${pkg}/tsconfig.build.json`.cwd(root);
+// One types entry at the package root (tsc mirrors the repo's folders under dist/types).
+await Bun.write(`${pkg}/dist/index.d.ts`, `export * from "./types/packages/server/src/index";\n`);
+await Bun.write(`${pkg}/dist/token.d.ts`, `export * from "./types/packages/server/src/token";\n`);
 console.log(`built ${result.outputs.map((o) => o.path.slice(root.length + 1)).join(", ")} + types`);

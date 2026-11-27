@@ -271,9 +271,10 @@ export class ComposeDraft {
 
 /**
  * Answers with server-sent events: what `run` emits while it works, then `result` with its value,
- * or `error`. Each event is one JSON object on a `data:` line (ADR 0017).
+ * or `error`. Each event is one JSON object on a `data:` line (ADR 0017). If the client goes away,
+ * the request's work is cancelled (`env.cancel`), which stops the model call.
  */
-export function eventStream<R>(label: string, run: (emit: Emit) => Promise<R>): Response {
+export function eventStream<R>(env: Pick<Env, "cancel">, label: string, run: (emit: Emit) => Promise<R>): Response {
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
@@ -283,7 +284,11 @@ export function eventStream<R>(label: string, run: (emit: Emit) => Promise<R>): 
   const write = (event: DraftStreamEvent | StreamEnd<R>) => {
     if (!open) return;
     if (!firstDraft && !["status", "reset", "page", "result", "error"].includes(event.type)) firstDraft = Date.now() - started;
-    writer.write(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)).catch(() => (open = false)); // the client went away
+    writer.write(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)).catch(() => {
+      // The client went away: nothing will read the rest, so stop generating it.
+      open = false;
+      env.cancel();
+    });
   };
 
   void (async () => {
@@ -330,7 +335,7 @@ export function composeStream(
   styles: StyleEngine,
   route: RouteValues,
 ): Response {
-  return eventStream("compose", (emit) => {
+  return eventStream(env, "compose", (emit) => {
     const draft = new ComposeDraft(emit, { workspace, pageId, route, styles });
     return compose(env, prompt, workspace, pageId, tools, styles, route, draftProgress(draft, emit, COMPOSE_TOOL.name));
   });

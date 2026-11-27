@@ -12,7 +12,13 @@ export default defineConfig({
   plugins: [intentUI(), react(), tailwindcss()],
   server: {
     port: 5174,
-    proxy: { "/api": "http://localhost:5173" },
+    proxy: {
+      "/api": {
+        target: "http://localhost:5173",
+        // The Worker refuses cross-site writes (CSRF); through this proxy the host is same-site.
+        configure: (proxy) => proxy.on("proxyReq", (request) => request.setHeader("origin", "http://localhost:5173")),
+      },
+    },
     // The SDK imports the renderer from this repo's src/ (scaffold), outside this folder.
     fs: { allow: ["../.."] },
   },

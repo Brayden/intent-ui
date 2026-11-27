@@ -1,6 +1,6 @@
 /** DOM attributes shared by the SDK and the Vite plugin (keep in sync with @intent-ui/build-plugin). */
 
-/** Stable element id added at build time: "<file>:<Component>:<n>". Patches target it. */
+/** Stable element id added at build time: "<component hash>.<n>" (see the build plugin). Patches target it. */
 export const ID_ATTRIBUTE = "data-iui-id";
 
 /** Marks a subtree Intent UI must never change. Its value is an optional reason. */

@@ -16,3 +16,12 @@ export const DEMO_VIDEO = {
   title: "Intent UI in action",
   description: "Build a page from a sentence, click into something that doesn't exist yet, and reload to find it all still there.",
 };
+
+/**
+ * The production site (docs, dashboard). The same Worker serves the managed API at
+ * MANAGED_API_URL, which must match MANAGED_API_URL in packages/react/src/managed.ts (the SDK's
+ * default for `apiUrl`). Anywhere else (local dev, staging) the Worker serves both on one origin,
+ * so the dashboard's install snippet adds `apiUrl` for that origin.
+ */
+export const SITE_URL = "https://intent-ui.com";
+export const MANAGED_API_URL = "https://api.intent-ui.com";

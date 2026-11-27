@@ -81,14 +81,15 @@ DataTable: ({ props, node, childNodes, renderNode, scope, fireAction }) => {
 },
 ```
 
-**Can the model use components I have that aren't in the catalog?** Not yet. The model and the
-server's validator need to know a type's props and purpose, so new types will be declared once
-(name, description, props schema, and your component) and registered with the server handler.
-That's planned with the mountable server handler. Until then, bind your components to the
-closest existing type.
+**Can the model use components I have that aren't in the catalog?** Yes. Define the type once with
+`defineComponentType` (name, description, Zod props schema) in a file both halves import, put it
+in a `defineCatalog({ types: [...] })`, pass that catalog to the server handler and the provider,
+and bind it with `bindComponent(definition, YourComponent)`.
 
-**What if I don't use Kumo at all?** Bind the types you care about and leave the rest on the
-defaults, which use Kumo. A future release ships the defaults' CSS so they work without Tailwind.
+**What if I don't want the Kumo defaults at all?** Limit the catalog to the types you bind
+(`defineCatalog({ only: [...] })`, on both halves) and set `fallback="none"` (or your own
+placeholder component) on the provider. Stack and Grid keep rendering unless you bind them. The
+SDK's own interface (right-click prompt, command menu, settings) still uses Kumo.
 
 **Does a binding change what the model generates?** No. The model writes the same catalog types
 either way; bindings only change how they're drawn. That's what lets one generated page render

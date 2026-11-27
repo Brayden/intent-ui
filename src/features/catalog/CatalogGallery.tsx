@@ -15,7 +15,7 @@ import { BlockContent, DispatchProvider, resolveParams, type ActionOrigin } from
  * example with working UI state. Built from the catalog itself, so it can't fall out of date.
  */
 
-const GROUPS: Array<{ title: string; description: string; types: string[] }> = [
+export const CATALOG_GROUPS: Array<{ title: string; description: string; types: string[] }> = [
   { title: "Layout", description: "Arrange content inside a block.", types: ["Stack", "Grid", "Surface", "LayerCard", "Collapsible", "Tabs", "Sidebar", "Toolbar", "ButtonGroup", "MenuBar", "TableOfContents", "Flow"] },
   { title: "Data", description: "Show values from the block's view model.", types: ["Stat", "DataTable", "KeyValueList", "Text", "Badge", "Meter", "Code", "ClipboardText", "InlineCopyText", "Icon", "Label", "Tooltip", "Link", "Breadcrumbs", "CloudflareLogo"] },
   { title: "Charts", description: "Plot rows from the view model, in Kumo's chart palette.", types: ["TimeseriesChart", "CategoryChart", "SankeyChart", "GlobeMap", "Chart"] },
@@ -27,7 +27,7 @@ const GROUPS: Array<{ title: string; description: string; types: string[] }> = [
 const gallery = blankWorkspace("Catalog");
 
 /** One catalog example as a live block: its own UI state; `set` writes it, other actions toast. */
-function Example({ spec }: { spec: CatalogSpec }) {
+export function CatalogExample({ spec }: { spec: CatalogSpec }) {
   const example = spec.example!;
   const toasts = useToasts();
   const [ui, setUi] = useState<Record<string, unknown>>(example.ui ?? {});
@@ -72,7 +72,7 @@ function Example({ spec }: { spec: CatalogSpec }) {
   );
 }
 
-function Entry({ spec }: { spec: CatalogSpec }) {
+export function CatalogEntry({ spec }: { spec: CatalogSpec }) {
   const [open, setOpen] = useState(false);
   const children = Object.values(spec.example?.nodes ?? {})
     .map((node) => (node as { type?: string }).type)
@@ -94,7 +94,7 @@ function Entry({ spec }: { spec: CatalogSpec }) {
         {spec.description}
       </Text>
       <div className="min-w-0 rounded-lg border border-dashed border-kumo-line bg-kumo-canvas p-4">
-        <Example spec={spec} />
+        <CatalogExample spec={spec} />
       </div>
       <Collapsible.Root open={open} onOpenChange={setOpen}>
         <Collapsible.DefaultTrigger>Spec</Collapsible.DefaultTrigger>
@@ -111,7 +111,7 @@ export function CatalogGallery() {
   return (
     <div className="mx-auto flex max-w-6xl gap-10 px-6 py-10">
       <nav className="sticky top-6 hidden h-fit w-48 shrink-0 flex-col gap-4 lg:flex" aria-label="Catalog sections">
-        {GROUPS.map((group) => (
+        {CATALOG_GROUPS.map((group) => (
           <div key={group.title} className="flex flex-col gap-1">
             <Text size="xs" variant="secondary" bold>
               {group.title.toUpperCase()}
@@ -137,7 +137,7 @@ export function CatalogGallery() {
             rendered from the same catalog the model, validator and renderer use.
           </Text>
         </header>
-        {GROUPS.map((group) => (
+        {CATALOG_GROUPS.map((group) => (
           <div key={group.title} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <Text variant="heading2" as="h2">
@@ -146,7 +146,7 @@ export function CatalogGallery() {
               <Text variant="secondary">{group.description}</Text>
             </div>
             <div className="flex flex-col gap-4">
-              {group.types.map((type) => CATALOG[type]?.example && <Entry key={type} spec={CATALOG[type]!} />)}
+              {group.types.map((type) => CATALOG[type]?.example && <CatalogEntry key={type} spec={CATALOG[type]!} />)}
             </div>
           </div>
         ))}
