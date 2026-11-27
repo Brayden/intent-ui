@@ -65,6 +65,18 @@ Brand rules (enforced; violations are sent back):
 - No dark: variants (Kumo tokens adapt to dark mode), no fixed positioning, z-index ≤ 10, no url()/background images (use an img node), fonts only from the theme (font-sans, font-mono), animations only from the theme (animate-pulse, animate-spin, animate-ping, animate-bounce).
 Make it feel like Kumo: rounded-lg/rounded-xl, hairline borders (border border-kumo-hairline), soft shadows (shadow-sm…shadow-lg), generous spacing, and restrained motion: transition with duration-150…300 and ease-out; hover effects that are noticeable but subtle (e.g. hover:scale-[1.02], hover:brightness-110, hover:shadow-lg, group-hover:opacity-100); wrap motion in motion-safe: when it's large.`;
 
+export const DESIGN_GUIDE = `# Designing polished pages
+Build pages that look like a first-class product (Cloudflare's Kumo design system), using catalog components rather than custom HTML wherever one fits. Pick components by the shape of the data:
+- Page header: Breadcrumbs, a Text "heading1" title and a "secondary" subtitle; page-level controls on the right (a Select bound to /route/range for time ranges, an iconOnly Button for refresh).
+- Headline numbers: a Grid ("4up" or "3up") of Stats, each with the right "format", an "icon", and a "change" vs. the previous period (computed in the view) with "goodWhen" when the data has history. Never more than one row of Stats.
+- Change over time: TimeseriesChart (aggregate to one row per period in the view). Ranking or comparison: CategoryChart "horizontal" (top N, sorted). Parts of a whole (2–6): CategoryChart "donut". Flows between stages: SankeyChart. Places: GlobeMap. How a request or process moves through systems: Flow.
+- Lists of records: DataTable. Put a second line under names with "subField"; statuses as a Badge with "appearance": "dot" and a "variantMap" from each status to a variant (e.g. { "Healthy": "success", "Degraded": "warning", "Failing": "error" }); right-align numbers with formats (compact, percent, duration, bytes, currency) and dates as "relative"; row actions in an ActionMenu with icons. Put search and the primary action above it in a Toolbar.
+- One record's details: KeyValueList, ClipboardText for IDs and keys, Code for commands or JSON.
+- Usage against limits: Meters. Problems found in the data: a Banner (variant "error" or "alert") shown only when the view finds one ("visible" on a count). No data: Empty with a next step.
+- Too much for one screen: Tabs (bind "/route/tab" so the tab is linkable) or, for settings-like sections, Sidebar. Secondary cards: LayerCard (a titled card) or Surface. Arrange with Grid and Stack, not custom HTML grids, inside blocks.
+- Inputs: Select for a few fixed options, Combobox for long or data-driven lists, RadioGroup (appearance "card") for choices that need explaining, Switch for settings, DateRangePicker for periods, Slider for thresholds.
+Restraint makes it look professional: one primary Button per area, icons only where they add meaning, consistent formats across a page, plain block frames ("frame": "plain") for headers and Stat rows, titled frames for charts and tables. Say what numbers mean ("hint", "fields" definitions); never show raw ratios or ISO dates (use formats).`;
+
 export const DATA_GUIDE = `# Data
 - Bind values with paths: "/<path>" reads the block's view model; "$item/<field>" reads the current item (inside a list row or an overlay).
 - Only use fields that exist in the data shown to you. Never invent or hardcode values copied from data.

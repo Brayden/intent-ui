@@ -1,6 +1,6 @@
 import type { HostEditRequest, ToolInfo } from "../../shared/api";
 import { describeCatalog } from "../../shared/catalog";
-import { DATA_GUIDE, HTML_GUIDE, SOURCES_GUIDE, STATE_GUIDE, STYLE_GUIDE, toolsSection, TREE_GUIDE, USER_CONTROL_GUIDE } from "../llm/guides";
+import { DATA_GUIDE, HTML_GUIDE, SOURCES_GUIDE, STATE_GUIDE, STYLE_GUIDE, DESIGN_GUIDE, toolsSection, TREE_GUIDE, USER_CONTROL_GUIDE } from "../llm/guides";
 import { READING_SAMPLE, sampleForModel } from "../compose/sample";
 
 const HOST_GUIDE = `# Changing a host page
@@ -35,6 +35,8 @@ ${TREE_GUIDE}
 ${HTML_GUIDE}
 
 ${STYLE_GUIDE}
+
+${DESIGN_GUIDE}
 
 ${DATA_GUIDE}
 

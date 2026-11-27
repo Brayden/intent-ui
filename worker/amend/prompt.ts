@@ -8,6 +8,7 @@ import {
   LAYOUT_GUIDE,
   SOURCES_GUIDE,
   STATE_GUIDE,
+  DESIGN_GUIDE,
   STYLE_GUIDE,
   toolsSection,
   TREE_GUIDE,
@@ -58,6 +59,8 @@ ${TREE_GUIDE}
 ${HTML_GUIDE}
 
 ${STYLE_GUIDE}
+
+${DESIGN_GUIDE}
 
 ${DATA_GUIDE}
 

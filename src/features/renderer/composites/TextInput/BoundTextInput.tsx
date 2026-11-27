@@ -1,4 +1,5 @@
-import { Input } from "@cloudflare/kumo/components/input";
+import { Input, InputGroup } from "@cloudflare/kumo/components/input";
+import { ICONS } from "../../kumo/icons";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { TextInputProps } from "../../../../../shared/catalog";
 import type { CatalogComponentProps } from "../../catalog/types";
@@ -8,11 +9,11 @@ import { resolvePath } from "../../lib/resolve";
 const LIVE_DELAY_MS = 350;
 
 /**
- * A Kumo input bound to `bind` (ADR 0013). /ui/ binds save as you type. /route/ binds change the
- * page URL (and so what data loads): on Enter, or as you type with `live`. Enter then fires the
- * node's action.
+ * A text input's value and handlers for `bind` (ADR 0013), shared by every component pack. /ui/
+ * binds save as you type. /route/ binds change the page URL (and so what data loads): on Enter, or
+ * as you type with `live`. Enter then fires the node's action.
  */
-export function BoundTextInput({ nodeId, node, props, scope }: CatalogComponentProps<TextInputProps>) {
+export function useTextBinding({ nodeId, node, props, scope }: Pick<CatalogComponentProps<TextInputProps>, "nodeId" | "node" | "props" | "scope">) {
   const { block } = useBlock();
   const dispatch = useDispatch();
   const bound = resolvePath(props.bind, scope);
@@ -46,24 +47,51 @@ export function BoundTextInput({ nodeId, node, props, scope }: CatalogComponentP
     if (!isRoute) void write(value, true);
   };
 
-  const onKeyDown = async (event: KeyboardEvent) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
+  const onEnter = async () => {
     typing.current = false;
     if (isRoute && draft !== committed) await write(draft, false);
     if (node.action) await dispatch(node.action, origin);
   };
 
-  return (
-    <Input
-      label={props.label}
-      aria-label={props.label ? undefined : props.placeholder}
-      placeholder={props.placeholder}
-      type={props.type}
-      value={draft}
-      onChange={(event) => onChange(event.target.value)}
-      onKeyDown={(event) => void onKeyDown(event)}
-      onBlur={() => (typing.current = false)}
-    />
-  );
+  return {
+    value: draft,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      void onEnter();
+    },
+    onBlur: () => {
+      typing.current = false;
+    },
+  };
+}
+
+/** A Kumo input bound to `bind`; see useTextBinding. */
+export function BoundTextInput(component: CatalogComponentProps<TextInputProps>) {
+  const { props } = component;
+  const binding = useTextBinding(component);
+  const inputProps = {
+    "aria-label": props.label ? undefined : props.placeholder,
+    placeholder: props.placeholder,
+    type: props.type,
+    ...binding,
+  };
+  const Icon = props.icon ? ICONS[props.icon] : undefined;
+  // Addons (an icon, fixed text before or after the value) need Kumo's InputGroup.
+  if (Icon || props.prefix || props.suffix) {
+    return (
+      <InputGroup label={props.label} description={props.description} size={props.size}>
+        {Icon && (
+          <InputGroup.Addon>
+            <Icon size={16} />
+          </InputGroup.Addon>
+        )}
+        {props.prefix && <InputGroup.Addon>{props.prefix}</InputGroup.Addon>}
+        <InputGroup.Input {...inputProps} />
+        {props.suffix && <InputGroup.Addon align="end">{props.suffix}</InputGroup.Addon>}
+      </InputGroup>
+    );
+  }
+  return <Input label={props.label} description={props.description} size={props.size} {...inputProps} />;
 }

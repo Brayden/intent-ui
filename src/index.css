@@ -21,3 +21,33 @@ body {
 #root {
   isolation: isolate;
 }
+
+/*
+ * Token bridge for the MUI component pack (src/features/packs). Kumo's colour tokens point at the
+ * MUI theme's CSS variables, so Kumo components without an MUI binding (and the app chrome) match
+ * the MUI ones, in light and dark. Unlayered, so it wins over Kumo's layered token definitions.
+ */
+:root[data-pack="mui"] {
+  --color-kumo-canvas: var(--mui-palette-background-default);
+  --color-kumo-base: var(--mui-palette-background-paper);
+  --color-kumo-elevated: var(--mui-palette-background-paper);
+  --color-kumo-control: var(--mui-palette-background-paper);
+  --color-kumo-overlay: var(--mui-palette-background-paper);
+  --color-kumo-tint: var(--mui-palette-action-hover);
+  --color-kumo-hairline: var(--mui-palette-divider);
+  --color-kumo-line: var(--mui-palette-divider);
+  --color-kumo-brand: var(--mui-palette-primary-main);
+  --color-kumo-brand-hover: var(--mui-palette-primary-dark);
+  --color-kumo-focus: var(--mui-palette-primary-main);
+  --text-color-kumo-default: var(--mui-palette-text-primary);
+  --text-color-kumo-strong: var(--mui-palette-text-primary);
+  --text-color-kumo-subtle: var(--mui-palette-text-secondary);
+  --text-color-kumo-placeholder: var(--mui-palette-text-disabled);
+  --text-color-kumo-link: var(--mui-palette-primary-main);
+  --text-color-kumo-brand: var(--mui-palette-primary-main);
+  --text-color-kumo-success: var(--mui-palette-success-main);
+  --text-color-kumo-danger: var(--mui-palette-error-main);
+  --text-color-kumo-warning: var(--mui-palette-warning-main);
+  --text-color-kumo-info: var(--mui-palette-info-main);
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}

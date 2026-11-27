@@ -1,7 +1,7 @@
 import { describeCatalog } from "../../shared/catalog";
 import type { MaterializeRequest, Template, ToolInfo } from "../../shared/api";
 import { listsCompactly } from "../llm/toolCatalog";
-import { ACTIONS_GUIDE, USER_CONTROL_GUIDE, DATA_GUIDE, HTML_GUIDE, STYLE_GUIDE, STATE_GUIDE, toolsSection, TREE_GUIDE } from "../llm/guides";
+import { ACTIONS_GUIDE, USER_CONTROL_GUIDE, DATA_GUIDE, HTML_GUIDE, STYLE_GUIDE, DESIGN_GUIDE, STATE_GUIDE, toolsSection, TREE_GUIDE } from "../llm/guides";
 
 /** Existing templates the model may reuse, or follow for consistency. */
 function describeCandidates(candidates: Template[]): string {
@@ -36,6 +36,8 @@ ${TREE_GUIDE}
 ${HTML_GUIDE}
 
 ${STYLE_GUIDE}
+
+${DESIGN_GUIDE}
 
 ${DATA_GUIDE}
 

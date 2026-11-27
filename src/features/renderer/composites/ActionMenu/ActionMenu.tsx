@@ -1,6 +1,7 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, DotsThreeIcon } from "@phosphor-icons/react";
+import { ICONS } from "../../kumo/icons";
 import { isHtmlNode } from "../../../../../shared/spec";
 import type { CatalogComponentProps } from "../../catalog/types";
 import { useBlock, useDispatch } from "../../context";
@@ -22,7 +23,14 @@ export function ActionMenu({ node, props, scope }: CatalogComponentProps<ActionM
     <DropdownMenu>
       <DropdownMenu.Trigger
         render={
-          <Button aria-label={props.label} icon={<DotsThreeIcon size={16} />} shape="square" size="sm" variant="ghost" />
+          props.trigger === "button" ? (
+            <Button size="sm">
+              {props.label}
+              <CaretDownIcon size={14} />
+            </Button>
+          ) : (
+            <Button aria-label={props.label} icon={<DotsThreeIcon size={16} />} shape="square" size="sm" variant="ghost" />
+          )
         }
       />
       <DropdownMenu.Content>
@@ -33,6 +41,10 @@ export function ActionMenu({ node, props, scope }: CatalogComponentProps<ActionM
             disabled={!item.action}
             onClick={() => item.action && void dispatch(item.action, { blockId: block.id, nodeId: item.id, scope })}
           >
+            {item.props.icon && (() => {
+              const Icon = ICONS[item.props.icon];
+              return <Icon size={16} aria-hidden />;
+            })()}
             {item.props.label}
           </DropdownMenu.Item>
         ))}

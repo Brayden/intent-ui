@@ -1,6 +1,6 @@
 /**
  * Builds @intent-ui/react: one ES module (the renderer and generated-page experience it uses
- * from this repo are bundled in; React, Kumo, Phosphor, JSONata and Zod stay external), type
+ * from this repo are bundled in; React, Kumo, Phosphor, JSONata, Zod and ECharts stay external), type
  * declarations, and `styles.css` with every class it uses (Kumo tokens + Tailwind utilities, no
  * reset), so hosts without Tailwind get styled UI. Run with Bun: `bun packages/react/scripts/build.ts`.
  */
@@ -25,14 +25,17 @@ const result = await Bun.build({
   outdir: `${pkg}/dist`,
   target: "browser",
   format: "esm",
-  external: ["react", "react-dom", "react/*", "react-dom/*", "@cloudflare/kumo", "@cloudflare/kumo/*", "@phosphor-icons/react", "jsonata", "zod"],
+  external: ["react", "react-dom", "react/*", "react-dom/*", "@cloudflare/kumo", "@cloudflare/kumo/*", "@phosphor-icons/react", "jsonata", "zod", "echarts", "echarts/*"],
+  // Charts load on first use, as their own chunk: hosts without charts never load ECharts.
+  splitting: true,
   define: { "import.meta.env.DEV": "false" },
 });
 if (!result.success) {
   for (const log of result.logs) console.error(log);
   process.exit(1);
 }
-if ((await Bun.file(`${pkg}/dist/index.js`).text()).includes("react/jsx-dev-runtime")) {
+const bundles = await Promise.all(result.outputs.filter((output) => output.path.endsWith(".js")).map((output) => Bun.file(output.path).text()));
+if (bundles.some((code) => code.includes("react/jsx-dev-runtime"))) {
   console.error("The bundle uses React's development JSX runtime; build with NODE_ENV=production.");
   process.exit(1);
 }

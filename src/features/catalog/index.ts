@@ -1,0 +1,1 @@
+export { CatalogGallery } from "./CatalogGallery";

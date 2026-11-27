@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CatalogSpec } from "./types";
+import { IconSchema } from "./kumo/common";
 
 /* Layout and input primitives for arranging and controlling UI inside blocks. */
 
@@ -70,6 +71,13 @@ export const TextInputPropsSchema = z.object({
   /** For /route/ binds: update the URL (and reload data) as the user types, after a short pause. */
   live: z.boolean().default(false),
   type: z.enum(["text", "search", "email", "number", "url"]).default("text"),
+  description: z.string().optional(),
+  size: z.enum(["xs", "sm", "base", "lg"]).default("base"),
+  /** An icon inside the field, e.g. "magnifying-glass" for search. */
+  icon: IconSchema.optional(),
+  /** Fixed text before or after the value, e.g. "https://" or ".workers.dev". */
+  prefix: z.string().optional(),
+  suffix: z.string().optional(),
 });
 export type TextInputProps = z.infer<typeof TextInputPropsSchema>;
 

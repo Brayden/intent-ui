@@ -22,4 +22,19 @@ export type CatalogSpec = {
   action?: string;
   /** True for components that can be the root of an overlay template (e.g. Dialog). */
   overlay?: boolean;
+  /**
+   * A small, valid block tree showing the type in use, with view-model `data` for its bindings.
+   * Rendered by the catalog gallery and checked by tests, so every type has a working example.
+   * Types only used inside a parent (e.g. TabPanel) appear in the parent's example.
+   */
+  example?: CatalogExample;
+};
+
+export type CatalogExample = {
+  root: string;
+  nodes: Record<string, unknown>;
+  /** The block's view model, for `{ "path": … }` bindings. */
+  data?: unknown;
+  /** Initial UI state (/ui/...). */
+  ui?: Record<string, unknown>;
 };
