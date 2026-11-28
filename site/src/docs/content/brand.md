@@ -13,7 +13,7 @@ Map a Kumo token to one of your variables:
 | `--text-color-kumo-link` | `--acme-link` |
 | `--color-kumo-base`, `--color-kumo-canvas` (surfaces) | `--acme-surface`, `--acme-background` |
 
-- **Managed API:** in the dashboard, open your project and add rows under **Brand tokens**.
+- **Managed API:** in the dashboard, open your project, go to the **Design** tab, and add rows under **Brand tokens**.
 - **Self-hosted:** pass them to the server.
 
 ```typescript

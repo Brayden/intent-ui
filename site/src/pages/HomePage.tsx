@@ -43,9 +43,6 @@ export function HomePage() {
             Get started
             <ArrowRight weight="bold" />
           </LinkButton>
-          <LinkButton href="/rfc" onClick={onInternalClick} variant="secondary" size="lg">
-            Read the RFC
-          </LinkButton>
           {/* <LinkButton href={REPO_URL} external variant="secondary" size="lg" icon={GithubLogo}>
             View on GitHub
           </LinkButton> */}

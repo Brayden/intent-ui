@@ -72,17 +72,10 @@ function Shell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-end gap-4 border-b border-kumo-line px-6">
-          <span className="mr-auto text-xs text-kumo-subtle" title="Set VITE_INTENT_UI_PUBLISHABLE_KEY in examples/host/.env.local to use the managed API">
-            {intentUIMode === "managed" ? "Intent UI: managed API" : "Intent UI: self-hosted (/api)"}
-          </span>
-          {view && view !== "new" && (
-            <Button variant="secondary" size="sm" icon={MagicWand} onClick={openCommandMenu}>
-              Generate
-            </Button>
-          )}
-          <Switch label="Customizations" checked={mutationsEnabled} onCheckedChange={setMutationsEnabled} />
+          
+          {/* <Switch label="Customizations" checked={mutationsEnabled} onCheckedChange={setMutationsEnabled} /> */}
           <Button variant="secondary" size="sm" icon={GearSix} onClick={openSettings}>
-            Intent UI settings
+            Settings
           </Button>
         </header>
         <main className="flex-1">

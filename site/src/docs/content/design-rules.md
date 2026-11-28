@@ -30,7 +30,7 @@ resizable, and `catalog.only` limits which components exist.
 
 ## Add them
 
-- **Managed API:** in the dashboard, open your project and edit **Design rules**. Start from the
+- **Managed API:** in the dashboard, open your project, go to the **Design** tab, and edit **Design rules**. Start from the
   template; earlier versions can be restored. Changes apply to the next generation.
 - **Self-hosted:** pass them to the server.
 
