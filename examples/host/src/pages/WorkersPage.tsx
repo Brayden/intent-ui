@@ -1,12 +1,8 @@
 import { Badge } from "@cloudflare/kumo/components/badge";
 import { Table } from "@cloudflare/kumo/components/table";
+import { WORKERS } from "../data";
 
-const WORKERS = [
-  { name: "api-gateway", status: "Healthy", requests: "820k", errors: 12 },
-  { name: "image-resizer", status: "Healthy", requests: "301k", errors: 3 },
-  { name: "cron-cleanup", status: "Degraded", requests: "1.4k", errors: 290 },
-  { name: "auth", status: "Healthy", requests: "96k", errors: 7 },
-];
+const compact = new Intl.NumberFormat("en", { notation: "compact" });
 
 /** The host's own static page. The Vite plugin tags its elements so Intent UI can target them. */
 export function WorkersPage() {
@@ -30,7 +26,7 @@ export function WorkersPage() {
                 <Table.Cell>
                   <Badge variant={worker.status === "Healthy" ? "success" : "warning"}>{worker.status}</Badge>
                 </Table.Cell>
-                <Table.Cell>{worker.requests}</Table.Cell>
+                <Table.Cell>{compact.format(worker.requests)}</Table.Cell>
                 <Table.Cell>{worker.errors}</Table.Cell>
               </Table.Row>
             ))}

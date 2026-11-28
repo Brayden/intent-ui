@@ -528,3 +528,7 @@ phase can run in parallel.
 - [ADR 0017: Progressive compose: render the page as the model writes it](../decisions/0017-progressive-compose.md)
 - [ADR 0018: SDK hardening for production hosts](../decisions/0018-sdk-production-hardening.md)
 - [ADR 0019: A managed API with publishable keys](../decisions/0019-managed-api-and-publishable-keys.md)
+- [ADR 0020: The page's own tools (WebMCP), run in the browser](../decisions/0020-page-tools-and-webmcp.md)
+- [ADR 0021: Dry runs judge only what a change adds](../decisions/0021-dry-runs-judge-only-what-changed.md)
+- [ADR 0022: A product's design rules (DESIGN.md) in every prompt](../decisions/0022-design-rules.md)
+- [ADR 0023: Brand tokens, and Intent UI's styles kept to its own elements](../decisions/0023-brand-tokens-and-style-isolation.md)

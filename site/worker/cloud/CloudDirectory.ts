@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { CloudError, CloudStore } from "./store";
-import type { Account, KeyTarget, Project, ProjectDetail, ProjectUpdate, PublishableKey } from "./types";
+import type { Account, KeyTarget, Project, ProjectDesign, ProjectDetail, ProjectUpdate, PublishableKey } from "./types";
 
 /** A store call's outcome across the RPC boundary (error classes don't survive it). */
 export type Result<T> = { ok: true; value: T } | { ok: false; status: number; message: string };
@@ -65,6 +65,12 @@ export class CloudDirectory extends DurableObject<Record<string, unknown>> {
   }
   removeAnthropicKey(accountId: string, projectId: string): Promise<Result<ProjectDetail>> {
     return result(() => this.store.removeAnthropicKey(accountId, projectId));
+  }
+  design(accountId: string, projectId: string): Promise<Result<ProjectDesign>> {
+    return result(() => this.store.design(accountId, projectId));
+  }
+  saveDesign(accountId: string, projectId: string, text: string): Promise<Result<ProjectDesign>> {
+    return result(() => this.store.saveDesign(accountId, projectId, text));
   }
   keyTarget(key: string): Promise<KeyTarget | null> {
     return this.store.keyTarget(key);

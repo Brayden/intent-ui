@@ -29,7 +29,7 @@ pages, now uses `Pill` and `Btn`.
 **Which types are there, and what does each one mean?**
 `CatalogProps` (exported, fully typed) lists every type and its props. The same contract, with a
 description of each type and when it fires its action, is in
-[`docs/spec/catalogs/kumo-2.17.json`](../../docs/spec/catalogs/kumo-2.17.json). Your editor
+[`docs/spec/catalogs/kumo-2.19.json`](../../docs/spec/catalogs/kumo-2.19.json). Your editor
 autocompletes both the type names and each binding's props.
 
 **What does a binding receive?**

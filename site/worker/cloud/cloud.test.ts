@@ -128,7 +128,7 @@ describe("Anthropic keys", () => {
 });
 
 describe("managed API", () => {
-  const target: KeyTarget = { projectId: "proj_1", allowedOrigins: [APP], allowAnonymous: true, secret: "sk_live_s3cret", anthropicKey: null, model: null };
+  const target: KeyTarget = { projectId: "proj_1", allowedOrigins: [APP], allowAnonymous: true, secret: "sk_live_s3cret", anthropicKey: null, model: null, connections: "all", design: null, brandTokens: {} };
   const request = (headers: Record<string, string>) => new Request(`${SITE}/v1/pk_live_abc/workspaces`, { headers });
   const anon = "a".repeat(32);
 
@@ -169,5 +169,50 @@ describe("managed API", () => {
     );
     expect(generate!.status).toBe(402);
     expect(((await generate!.json()) as { error: string }).error).toContain("Anthropic API key");
+  });
+
+  test("design rules: saved as written, versions kept, size capped, served to the managed API", async () => {
+    const { directory, call } = dashboard();
+    await call("POST", "/signup", { email: "ana@example.com", password: "correct horse battery" });
+    const [project] = (await call("GET", "/projects")).json as Project[];
+    const path = `/projects/${project!.id}/design`;
+    expect((await call("GET", path)).json).toEqual({ text: "", updatedAt: null, versions: [] });
+    await call("PUT", path, { design: "# Acme\n<!-- for us -->\n- h1 then subtitle" });
+    const second = (await call("PUT", path, { design: "# Acme\n- h1 then subtitle\n- sortable tables" })).json;
+    expect(second.text).toContain("sortable tables");
+    expect(second.versions.map((v: { text: string }) => v.text)).toEqual(["# Acme\n<!-- for us -->\n- h1 then subtitle"]);
+    expect((await call("PUT", path, { design: "x".repeat(12_001) })).status).toBe(400);
+    expect((await call("GET", `/projects/${project!.id}`)).json.design.characters).toBeGreaterThan(0);
+    expect((await directory.keyTarget(project!.keys[0]!.key))?.design).toContain("sortable tables");
+  });
+
+  test("brand tokens: validated, saved and served to the provider", async () => {
+    const { directory, call } = dashboard();
+    await call("POST", "/signup", { email: "ana@example.com", password: "correct horse battery" });
+    const [project] = (await call("GET", "/projects")).json as Project[];
+    expect(project!.brandTokens).toEqual({});
+    const mapping = { "--color-kumo-brand": "--acme-purple", "--text-color-kumo-link": "--acme-link" };
+    expect((await call("PUT", `/projects/${project!.id}`, { allowedOrigins: [APP], brandTokens: mapping })).json.brandTokens).toEqual(mapping);
+    expect((await call("PUT", `/projects/${project!.id}`, { brandTokens: { "--color-kumo-brand": "#fff" } })).status).toBe(400);
+    expect((await call("PUT", `/projects/${project!.id}`, { brandTokens: { "--not-kumo": "--x" } })).status).toBe(400);
+    const managed = createManagedApi(() => directory);
+    const capabilities = await managed(new Request(`${SITE}/v1/${project!.keys[0]!.key}/capabilities`, { headers: { origin: APP, "x-intent-ui-anonymous": anon } }), {} as Bindings);
+    expect(((await capabilities!.json()) as { brandTokens: unknown }).brandTokens).toEqual(mapping);
+  });
+
+  test("a project can allow only its site's own tools", async () => {
+    const { directory, call } = dashboard();
+    await call("POST", "/signup", { email: "ana@example.com", password: "correct horse battery" });
+    const [project] = (await call("GET", "/projects")).json as Project[];
+    expect(project!.connections).toBe("all");
+    expect((await call("PUT", `/projects/${project!.id}`, { allowedOrigins: [APP], connections: "page" })).json.connections).toBe("page");
+    const key = project!.keys[0]!.key;
+    expect((await directory.keyTarget(key))?.connections).toBe("page");
+    const managed = createManagedApi(() => directory);
+    const headers = { origin: APP, "x-intent-ui-anonymous": anon };
+    const capabilities = await managed(new Request(`${SITE}/v1/${key}/capabilities`, { headers }), {} as Bindings);
+    expect(await capabilities!.json()).toEqual({ connections: "page", brandTokens: {} });
+    const connections = await managed(new Request(`${SITE}/v1/${key}/connections`, { headers }), {} as Bindings);
+    expect(connections!.status).toBe(403);
   });
 });

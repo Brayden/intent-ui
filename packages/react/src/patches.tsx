@@ -6,6 +6,7 @@ import { extractHostData } from "./hostData";
 import { HostBlockView } from "./HostBlockView";
 import { relocate, stillMatches } from "./fingerprint";
 import { isProtected } from "./Protected";
+import { INTENT_UI_ATTRIBUTE } from "./isolation";
 import { appliesOn } from "./routes";
 
 /*
@@ -123,6 +124,7 @@ export function PatchLayer({ patches, enabled, onStatus }: { patches: HostPatch[
         if (!container) {
           container = document.createElement("div");
           container.setAttribute(GENERATED_ATTRIBUTE, "");
+          container.setAttribute(INTENT_UI_ATTRIBUTE, "");
           container.setAttribute(PATCH_ATTRIBUTE, patch.id);
           owned.set(patch.id, container);
         }

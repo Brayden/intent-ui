@@ -20,6 +20,7 @@ import {
 import type { ToolDefinition } from "../llm/anthropic";
 import type { LoopOutcome } from "../llm/toolLoop";
 import { sourceIssues } from "../data/checkSources";
+import { changedSourceIssues } from "../data/dryRun";
 import { computePage } from "../data/views";
 import { validateActions } from "../intents/validateActions";
 import type { ResearchLog } from "../research/log";
@@ -124,10 +125,8 @@ async function dataChange(
   const next = page ? { ...applied.workspace, pages: { ...applied.workspace.pages, [page.id]: page } } : applied.workspace;
   const route = page ? dryRunRoute(page, pickRoute(page, request.route)).values : {};
   const { views, results } = await computePage(next, block.page, route);
-  const used = new Set(Object.values(block.inputs));
-  for (const [id, result] of Object.entries(results)) {
-    if (used.has(id) && result.status === "error") issues.push(`source "${id}" failed: ${result.error}`);
-  }
+  // Only sources this change adds or replaces are judged: others may fail on their own (ADR 0021).
+  issues.push(...changedSourceIssues(next, results, new Set(sources.map((source) => source.id))));
   if (views[blockId]?.error) issues.push(`the block's view failed: ${views[blockId]?.error}`);
   issues.push(...emptyFetchIssues(sources, results));
   return issues.length > 0 ? { issues } : { issues: [], views };

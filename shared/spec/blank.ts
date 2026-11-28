@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { WorkspaceSchema, SPEC_VERSION, type Workspace } from "./workspace";
+import { CATALOG_VERSION, WorkspaceSchema, SPEC_VERSION, type Workspace } from "./workspace";
 
 export const BLANK_PAGE_ID = "home";
 
@@ -7,7 +7,7 @@ export const BLANK_PAGE_ID = "home";
 export function blankWorkspace(title: string): Workspace {
   const spec: z.input<typeof WorkspaceSchema> = {
     specVersion: SPEC_VERSION,
-    catalogVersion: "kumo@2.17",
+    catalogVersion: CATALOG_VERSION,
     pages: {
       [BLANK_PAGE_ID]: {
         id: BLANK_PAGE_ID,

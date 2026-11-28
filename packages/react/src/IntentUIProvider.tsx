@@ -1,5 +1,7 @@
+import { KumoPortalProvider } from "@cloudflare/kumo/utils";
 import { Toasty } from "@cloudflare/kumo/components/toast";
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { TooltipProvider } from "@cloudflare/kumo/components/tooltip";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement, type ReactNode, type RefObject } from "react";
 import type { NavigateOptions } from "../../../src/app/router";
 import { CommandShortcutProvider, OPEN_COMMAND_MENU_EVENT, type ShortcutSetting } from "../../../src/features/command";
 import { CATALOG, configureCatalog, isAvailable, type CatalogConfig } from "../../../shared/catalog";
@@ -15,6 +17,10 @@ import { useMutationsSwitch } from "./mutations";
 import { EMPTY_STATUS, PatchLayer, type Patch, type PatchStatus } from "./patches";
 import { managedEndpoint, managedIdentity } from "./managed";
 import { useHostPatches } from "./useHostPatches";
+import { usePageTools, type PageToolDefinition } from "./usePageTools";
+import { useCapabilities } from "./useCapabilities";
+import { useBodyRoot, usePortalRoot } from "./isolation";
+import { isReadOnlyPageTool } from "../../../shared/api";
 
 export type IntentUIProviderProps = {
   children: ReactNode;
@@ -54,6 +60,16 @@ export type IntentUIProviderProps = {
   canEdit?: boolean;
   /** Whether customizations show before the user chooses (the master switch). Defaults to true. */
   defaultEnabled?: boolean;
+  /**
+   * Your page's own tools, run in the browser with your page's session: what generated UI may read
+   * (read-only tools) and do (writes, from clicks). Same shape as WebMCP tools. See ADR 0020.
+   */
+  tools?: PageToolDefinition[];
+  /**
+   * Also use the tools the page registers with WebMCP (`document.modelContext`), where the browser
+   * supports it. Defaults to true.
+   */
+  webMCP?: boolean;
   /** Customizations you supply (in addition to the user's saved ones). */
   patches?: Patch[];
   /**
@@ -104,17 +120,25 @@ export function IntentUIProvider({ components = NO_BINDINGS, shortcut = "mod+k",
   useMemo(() => configureCatalog(catalog), [catalog]);
   useUnboundWarning(components as Record<string, unknown>, fallback);
   const unbound: BindingFallback = fallback === "kumo" ? "builtin" : fallback === "none" ? "none" : (fallback as unknown as CatalogComponent);
-  // Toasts need Kumo's Toasty above anything that calls useToasts().
+  const overlays = usePortalRoot();
+  // Toasts need Kumo's Toasty above anything that calls useToasts(). Intent UI's own overlays
+  // (toasts, confirmations, settings, menus) go to its container; the host's children get <body>
+  // back (see Provider), so its own Kumo overlays don't move.
   return (
+    // TooltipProvider: neighbouring tooltips share their delay (hover one, the next shows at once).
+    <KumoPortalProvider container={overlays}>
     <Toasty>
+      <TooltipProvider>
       <ConfirmProvider>
         <CommandShortcutProvider shortcut={shortcut}>
           <ComponentBindingsProvider bindings={components as Partial<Record<string, CatalogComponent>>} fallback={unbound}>
-            <Provider {...props} />
+            <Provider {...props} overlays={overlays} />
           </ComponentBindingsProvider>
         </CommandShortcutProvider>
       </ConfirmProvider>
+      </TooltipProvider>
     </Toasty>
+    </KumoPortalProvider>
   );
 }
 
@@ -154,15 +178,18 @@ function useApiConfig(endpoint: string, props: ApiProps): void {
   }, [endpoint]);
 }
 
-type ProviderProps = Omit<IntentUIProviderProps, "components" | "shortcut">;
+type ProviderProps = Omit<IntentUIProviderProps, "components" | "shortcut"> & { overlays: RefObject<HTMLElement | null> };
 
-function Provider({ children, publishableKey, getToken, apiUrl, endpoint: ownEndpoint, fetch: fetcher, headers, canEdit = true, defaultEnabled = true, patches: hostPatches = NO_PATCHES, ...rest }: ProviderProps) {
+function Provider({ children, publishableKey, getToken, apiUrl, endpoint: ownEndpoint, fetch: fetcher, headers, canEdit = true, defaultEnabled = true, patches: hostPatches = NO_PATCHES, tools, webMCP = true, overlays, ...rest }: ProviderProps) {
   const endpoint = publishableKey ? managedEndpoint(publishableKey, apiUrl) : (ownEndpoint ?? DEFAULT_ENDPOINT);
   useApiConfig(endpoint, { publishableKey, getToken, fetch: fetcher, headers });
   const { navigate = null, routes = NO_ROUTES, redact = keep, onError = defaultReportError } = rest;
-  const config = useMemo<IntentUIConfig>(() => ({ navigate, routes, redact, reportError: onError }), [navigate, routes, redact, onError]);
+  const config = useMemo<IntentUIConfig>(() => ({ navigate, routes, redact, reportError: onError, overlays }), [navigate, routes, redact, onError, overlays]);
+  const body = useBodyRoot();
   const { enabled, setEnabled } = useMutationsSwitch(defaultEnabled);
   const { saved, save, remove } = useHostPatches(endpoint, onError);
+  const pageTools = usePageTools(tools, webMCP, endpoint, onError);
+  const capabilities = useCapabilities(endpoint);
   const [status, setStatus] = useState<PatchStatus>(EMPTY_STATUS);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const all = useMemo(() => [...hostPatches, ...saved], [hostPatches, saved]);
@@ -187,15 +214,17 @@ function Provider({ children, publishableKey, getToken, apiUrl, endpoint: ownEnd
       patchStatus: status,
       patches: all,
       removePatch: remove,
+      pageTools: pageTools.map((tool) => ({ name: tool.name, description: tool.description, readOnly: isReadOnlyPageTool(tool) })),
+      connections: capabilities?.connections ?? null,
     }),
-    [endpoint, canEdit, enabled, setEnabled, status, all, remove],
+    [endpoint, canEdit, enabled, setEnabled, status, all, remove, pageTools, capabilities],
   );
 
   return (
     <IntentUIConfigContext.Provider value={config}>
       <IntentUIContextInternal.Provider value={value}>
         <DataErrorsProvider value={dataErrors}>
-          {children}
+          <KumoPortalProvider container={body}>{children}</KumoPortalProvider>
           <PatchLayer patches={all} enabled={enabled} onStatus={setStatus} />
           <HostEditing enabled={enabled && canEdit} patches={saved} onPatch={save} onRemove={remove} />
           <IntentUISettings open={settingsOpen} onOpenChange={setSettingsOpen} />

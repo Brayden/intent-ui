@@ -1,5 +1,6 @@
 import { Empty } from "@cloudflare/kumo/components/empty";
 import { Toasty } from "@cloudflare/kumo/components/toast";
+import { TooltipProvider } from "@cloudflare/kumo/components/tooltip";
 import { useRoute } from "./app/router";
 import { ConfirmProvider } from "./lib/confirm";
 import { CatalogGallery } from "./features/catalog";
@@ -31,11 +32,13 @@ export default function App() {
   return (
     <main className="min-h-screen bg-kumo-canvas">
       <Toasty>
-        <ConfirmProvider>
-          <PackProvider>
-            <Routes />
-          </PackProvider>
-        </ConfirmProvider>
+        <TooltipProvider>
+          <ConfirmProvider>
+            <PackProvider>
+              <Routes />
+            </PackProvider>
+          </ConfirmProvider>
+        </TooltipProvider>
       </Toasty>
     </main>
   );

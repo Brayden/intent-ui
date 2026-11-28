@@ -83,6 +83,25 @@ DataTable: ({ props, node, childNodes, renderNode, scope, fireAction }) => {
 },
 ```
 
+
+To restyle around a component without rebuilding it, wrap the built-in one. It keeps everything
+it does (for a table: row selection, clickable rows, formats, loading and empty states):
+
+```tsx
+import { LayerCard } from "@cloudflare/kumo";
+import { builtinComponent, defineBindings } from "@intent-ui/react";
+
+const KumoDataTable = builtinComponent("DataTable");
+
+const bindings = defineBindings({
+  DataTable: (binding) => (
+    <LayerCard className="overflow-hidden p-0">
+      <KumoDataTable {...binding} />
+    </LayerCard>
+  ),
+});
+```
+
 ## Add your own component types
 
 The catalog isn't fixed. Define a type the model can use, with a name, a description it reads to

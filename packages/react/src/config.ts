@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, type RefObject } from "react";
 import type { NavigateOptions } from "../../../src/app/router";
 
 /** Where Intent UI is mounted by default, on the server and in the client. */
@@ -16,6 +16,8 @@ export type IntentUIConfig = {
   /** Removes anything private from an element's text before it's sent to the model. */
   redact: (text: string, element: Element) => string;
   reportError: ErrorReporter;
+  /** Intent UI's overlay container (see isolation.ts). */
+  overlays: RefObject<HTMLElement | null> | null;
 };
 
 export const defaultReportError: ErrorReporter = (error, { action }) => console.error(`[intent-ui] Couldn't ${action}:`, error);
@@ -25,6 +27,7 @@ export const IntentUIConfigContext = createContext<IntentUIConfig>({
   routes: [],
   redact: (text) => text,
   reportError: defaultReportError,
+  overlays: null,
 });
 
 export const useIntentUIConfig = () => useContext(IntentUIConfigContext);

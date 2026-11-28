@@ -4,6 +4,10 @@
 
 First public release. Changes since the scaffold on `sdk-scaffold`:
 
+- `styles.css` applies only inside Intent UI's own elements (`data-intent-ui-root`), with a scoped reset; Intent UI's overlays render in their own container; the site's brand tokens apply there (ADR 0023).
+
+- Your site's own tools (ADR 0020): `tools` on the provider, plus tools the page registers with WebMCP (`webMCP`, on by default). They run in the browser with the page's session; the server calls reads back over a WebSocket, and writes run only from clicks. `useIntentUI().pageTools` lists them.
+
 - The managed API at `https://api.intent-ui.com`: `publishableKey` (and `getToken`, `apiUrl`) on the provider; `createUserToken` in `@intent-ui/server/token` for signed-in users. OAuth callbacks no longer need the session (the user is carried in the OAuth `state`).
 
 - **Breaking:** element ids are hashed (`<component hash>.<n>`) instead of containing source paths; the readable id is in `data-iui-src` in development. Customizations made against the old ids won't re-find their targets.

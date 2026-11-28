@@ -95,7 +95,7 @@ async function route(directory: DirectoryApi, account: Account, method: string, 
       return toResponse(await directory.createProject(account.id, typeof input?.name === "string" ? input.name : ""));
     }
   }
-  const project = /^\/projects\/([^/]+)(?:\/(keys|secret|anthropic-key)(?:\/([^/]+))?)?$/.exec(path);
+  const project = /^\/projects\/([^/]+)(?:\/(keys|secret|anthropic-key|design)(?:\/([^/]+))?)?$/.exec(path);
   if (!project) return fail(404, "Not found");
   const [, projectId = "", section, keyId] = project;
   if (!section && method === "GET") return toResponse(await directory.project(account.id, projectId));
@@ -108,6 +108,8 @@ async function route(directory: DirectoryApi, account: Account, method: string, 
     if (typeof input.allowAnonymous === "boolean") update.allowAnonymous = input.allowAnonymous;
     if (typeof input.model === "string" || input.model === null) update.model = input.model;
     if (typeof input.dailyGenerationLimit === "number") update.dailyGenerationLimit = input.dailyGenerationLimit;
+    if (input.connections === "all" || input.connections === "page") update.connections = input.connections;
+    if (input.brandTokens !== null && typeof input.brandTokens === "object" && !Array.isArray(input.brandTokens)) update.brandTokens = input.brandTokens as Record<string, string>;
     return toResponse(await directory.updateProject(account.id, projectId, update));
   }
   if (section === "keys" && !keyId && method === "POST") return toResponse(await directory.createKey(account.id, projectId));
@@ -118,6 +120,12 @@ async function route(directory: DirectoryApi, account: Account, method: string, 
     const problem = await checkKey(key.trim());
     if (problem) return fail(400, problem);
     return toResponse(await directory.setAnthropicKey(account.id, projectId, key));
+  }
+  if (section === "design" && !keyId && method === "GET") return toResponse(await directory.design(account.id, projectId));
+  if (section === "design" && !keyId && method === "PUT") {
+    const input = await body(request);
+    if (typeof input?.design !== "string") return fail(400, "Send the design rules as { design: string }");
+    return toResponse(await directory.saveDesign(account.id, projectId, input.design));
   }
   if (section === "anthropic-key" && method === "DELETE") return toResponse(await directory.removeAnthropicKey(account.id, projectId));
   if (section === "secret" && method === "POST") return toResponse(await directory.rotateSecret(account.id, projectId), (secret) => ({ secret }));

@@ -13,8 +13,8 @@ type Tab = "sources" | "customizations";
 
 /**
  * Intent UI's settings, opened wherever the host chooses (a menu item, a button, ⌘K):
- * - Data sources: connect MCP servers (OAuth or token) and choose access and tools, the same
- *   gatekeeper as the standalone app.
+ * - Data sources: the page's own tools (ADR 0020), and, unless the server allows only those,
+ *   MCP servers the user connects (OAuth or token) with the same gatekeeper as the standalone app.
  * - Customizations: the master switch, and what's applied on this page.
  *
  * The provider mounts one instance (`useIntentUI().openSettings()`); hosts may also render it.
@@ -23,7 +23,7 @@ export function IntentUISettings({ open, onOpenChange }: { open: boolean; onOpen
   const context = useContext(IntentUIContextInternal);
   const [tab, setTab] = useState<Tab>("sources");
   if (!context) return null;
-  const { mutationsEnabled, setMutationsEnabled, patchStatus, patches, removePatch } = context;
+  const { mutationsEnabled, setMutationsEnabled, patchStatus, patches, removePatch, pageTools, connections } = context;
   const onThisPage = patches.filter((patch) => appliesOn(patch.page, window.location.pathname));
 
   return (
@@ -43,7 +43,13 @@ export function IntentUISettings({ open, onOpenChange }: { open: boolean; onOpen
               onValueChange={(value) => setTab(value as Tab)}
             />
             {tab === "sources" ? (
-              <ConnectionsSection />
+              <div className="flex flex-col gap-5">
+                {pageTools.length > 0 && <PageToolsList tools={pageTools} />}
+                {connections === "all" && <ConnectionsSection />}
+                {connections === "page" && pageTools.length === 0 && (
+                  <Empty size="sm" title="No data from this site yet" description="This site hasn't made any of its data available to Intent UI on this page." />
+                )}
+              </div>
             ) : (
               <div className="flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-6 rounded-lg border border-kumo-line p-4">
@@ -84,5 +90,36 @@ export function IntentUISettings({ open, onOpenChange }: { open: boolean; onOpen
         </LayerDialog.Body>
       </LayerDialog.Content>
     </LayerDialog.Root>
+  );
+}
+
+/** The page's own tools: what customizations here can read and do, with this site's session. */
+function PageToolsList({ tools }: { tools: Array<{ name: string; description: string; readOnly: boolean }> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <Text variant="heading" as="h3">
+          This site
+        </Text>
+        <Text variant="secondary" size="sm">
+          Data this page shares with Intent UI. It's read in your browser, signed in as you; changes only happen when you click them.
+        </Text>
+      </div>
+      <ul className="m-0 flex list-none flex-col divide-y divide-kumo-line rounded-lg border border-kumo-line p-0">
+        {tools.map((tool) => (
+          <li key={tool.name} className="flex items-start justify-between gap-3 px-4 py-2.5">
+            <div className="min-w-0">
+              <Text size="sm">{tool.name}</Text>
+              <Text variant="secondary" size="xs">
+                {tool.description}
+              </Text>
+            </div>
+            <Text variant="secondary" size="xs">
+              {tool.readOnly ? "Reads" : "Changes data"}
+            </Text>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

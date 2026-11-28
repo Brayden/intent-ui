@@ -21,7 +21,7 @@
     "sdk:pack": "npm run sdk:build && mkdir -p dist/sdk && for p in react server build-plugin; do (cd packages/$p && npm pack --pack-destination ../../dist/sdk); done"
   },
   "dependencies": {
-    "@cloudflare/kumo": "^2.17.0",
+    "@cloudflare/kumo": "^2.19.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.5.0",

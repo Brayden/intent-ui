@@ -1,9 +1,10 @@
+import { KumoPortalProvider } from "@cloudflare/kumo/utils";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Empty } from "@cloudflare/kumo/components/empty";
 import { Loader } from "@cloudflare/kumo/components/loader";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { AppPathsContext, type AppPaths } from "../../../src/app/paths";
-import { createWorkspace, WorkspacePage } from "../../../src/features/workspace";
+import { createWorkspace, deleteWorkspace, WorkspacePage } from "../../../src/features/workspace";
 import { useIntentUIConfig } from "./config";
 import { useIntentUI } from "./context";
 import { navigate as historyNavigate } from "../../../src/app/router";
@@ -48,7 +49,7 @@ function useLocationUnder(basePath: string): { pageId?: string; params: Record<s
  */
 export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page", children }: GeneratedPageProps): ReactElement {
   const { mutationsEnabled, setMutationsEnabled } = useIntentUI();
-  const { navigate } = useIntentUIConfig();
+  const { navigate, overlays } = useIntentUIConfig();
   const base = basePath.replace(/\/+$/, "");
   const { pageId, params } = useLocationUnder(base);
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -106,9 +107,28 @@ export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page",
   return (
     <AppPathsContext.Provider value={paths}>
       {/* Generated pages have their own right-click editing; host editing skips this region. */}
-      <div data-iui-region="generated-page" style={{ display: "contents" }}>
-        <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
+      <div data-iui-region="generated-page" data-intent-ui-root="" style={{ display: "contents" }}>
+        {/* Its overlays go to Intent UI's container, not the host's (see isolation.ts). */}
+        {overlays ? (
+          <KumoPortalProvider container={overlays}>
+            <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
+          </KumoPortalProvider>
+        ) : (
+          <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
+        )}
       </div>
     </AppPathsContext.Provider>
   );
+}
+
+/**
+ * Deletes a generated page's document (the `id` from `onCreate`) and everything built in it, for
+ * the current user. Remove it from your own list of pages too. Already deleted counts as done.
+ */
+export async function deleteGeneratedPage(id: string): Promise<void> {
+  try {
+    await deleteWorkspace(id);
+  } catch (error) {
+    if ((error as { status?: number }).status !== 404) throw error;
+  }
 }

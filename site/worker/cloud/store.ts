@@ -1,6 +1,8 @@
+import { brandTokensIssue } from "../../../shared/theme";
+import { designIssue } from "../../../worker/llm/design";
 import { constantTimeEqual, decryptSecret, encryptSecret, hashPassword, randomString, sha256 } from "./crypto";
 import { checkLimit, checkModel, CloudError, normalizeOrigin } from "./rules";
-import type { Account, KeyTarget, Project, ProjectDetail, ProjectUpdate, PublishableKey, Usage } from "./types";
+import type { Account, KeyTarget, Project, ProjectDesign, ProjectDetail, ProjectUpdate, PublishableKey, Usage } from "./types";
 
 export { CloudError, normalizeOrigin };
 
@@ -38,10 +40,26 @@ type ProjectRow = {
   anthropic_key_hint: string | null;
   anthropic_key_updated_at: string | null;
   model: string | null;
+  connections: string | null;
+  design: string | null;
+  design_updated_at: string | null;
+  brand_tokens: string | null;
 };
 
 /** Columns added after the first version (ALTER TABLE for directories created before them). */
-const ADDED_PROJECT_COLUMNS = ["anthropic_key TEXT", "anthropic_key_hint TEXT", "anthropic_key_updated_at TEXT", "model TEXT"];
+const ADDED_PROJECT_COLUMNS = ["anthropic_key TEXT", "anthropic_key_hint TEXT", "anthropic_key_updated_at TEXT", "model TEXT", "connections TEXT", "design TEXT", "design_updated_at TEXT", "brand_tokens TEXT"];
+
+const brandTokensOf = (row: ProjectRow): Record<string, string> => {
+  try {
+    return row.brand_tokens ? (JSON.parse(row.brand_tokens) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+};
+/** Versions of a project's design rules kept for looking back. */
+const DESIGN_VERSIONS = 20;
+
+const connectionsOf = (row: ProjectRow): "all" | "page" => (row.connections === "page" ? "page" : "all");
 type KeyRow = { id: string; key: string; created_at: string; revoked_at: string | null };
 
 export class CloudStore {
@@ -58,6 +76,7 @@ export class CloudStore {
       CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, allowed_origins TEXT NOT NULL, allow_anonymous INTEGER NOT NULL, daily_limit INTEGER NOT NULL, secret TEXT, secret_created_at TEXT);
       CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, key TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, revoked_at TEXT);
+      CREATE TABLE IF NOT EXISTS design_versions (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, saved_at TEXT NOT NULL, text TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS usage (project_id TEXT NOT NULL, day TEXT NOT NULL, generations INTEGER NOT NULL DEFAULT 0, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (project_id, day));
     `);
     for (const column of ADDED_PROJECT_COLUMNS) {
@@ -148,13 +167,22 @@ export class CloudStore {
     const anonymous = update.allowAnonymous === undefined ? row.allow_anonymous : update.allowAnonymous ? 1 : 0;
     const model = update.model === undefined ? row.model : checkModel(update.model);
     const limit = update.dailyGenerationLimit === undefined ? row.daily_limit : checkLimit(update.dailyGenerationLimit);
+    if (update.connections !== undefined && update.connections !== "all" && update.connections !== "page") throw new CloudError(400, 'Connections must be "all" or "page"');
+    const connections = update.connections ?? connectionsOf(row);
+    if (update.brandTokens !== undefined) {
+      const problem = brandTokensIssue(update.brandTokens);
+      if (problem) throw new CloudError(400, problem);
+    }
+    const brandTokens = update.brandTokens === undefined ? row.brand_tokens : JSON.stringify(update.brandTokens);
     this.sql.exec(
-      "UPDATE projects SET name = ?, allowed_origins = ?, allow_anonymous = ?, model = ?, daily_limit = ? WHERE id = ?",
+      "UPDATE projects SET name = ?, allowed_origins = ?, allow_anonymous = ?, model = ?, daily_limit = ?, connections = ?, brand_tokens = ? WHERE id = ?",
       name,
       origins,
       anonymous,
       model,
       limit,
+      connections,
+      brandTokens,
       projectId,
     );
     return this.project(accountId, projectId);
@@ -180,6 +208,30 @@ export class CloudStore {
     this.ownedRow(accountId, projectId);
     this.sql.exec("UPDATE projects SET anthropic_key = NULL, anthropic_key_hint = NULL, anthropic_key_updated_at = NULL WHERE id = ?", projectId);
     return this.project(accountId, projectId);
+  }
+
+  /** The project's design rules and their recent versions. */
+  design(accountId: string, projectId: string): ProjectDesign {
+    const row = this.ownedRow(accountId, projectId);
+    const versions = this.rows<{ id: number; saved_at: string; text: string }>("SELECT id, saved_at, text FROM design_versions WHERE project_id = ? ORDER BY id DESC", projectId);
+    return { text: row.design ?? "", updatedAt: row.design_updated_at, versions: versions.map((v) => ({ id: v.id, savedAt: v.saved_at, text: v.text })) };
+  }
+
+  /** Saves the design rules (kept as written; the model reads a compact form) and keeps the version. */
+  saveDesign(accountId: string, projectId: string, text: string): ProjectDesign {
+    const row = this.ownedRow(accountId, projectId);
+    const problem = designIssue(text);
+    if (problem) throw new CloudError(400, problem);
+    const trimmed = text.trim();
+    if (trimmed === (row.design ?? "")) return this.design(accountId, projectId);
+    const at = now();
+    this.sql.exec("UPDATE projects SET design = ?, design_updated_at = ? WHERE id = ?", trimmed || null, trimmed ? at : null, projectId);
+    if (row.design) {
+      // The version being replaced, so it can be restored.
+      this.sql.exec("INSERT INTO design_versions (project_id, saved_at, text) VALUES (?, ?, ?)", projectId, row.design_updated_at ?? at, row.design);
+      this.sql.exec("DELETE FROM design_versions WHERE project_id = ? AND id NOT IN (SELECT id FROM design_versions WHERE project_id = ? ORDER BY id DESC LIMIT ?)", projectId, projectId, DESIGN_VERSIONS);
+    }
+    return this.design(accountId, projectId);
   }
 
   private requireMasterSecret(): string {
@@ -221,6 +273,9 @@ export class CloudStore {
       secret: row.secret,
       anthropicKey,
       model: row.model,
+      connections: connectionsOf(row),
+      design: row.design || null,
+      brandTokens: brandTokensOf(row),
     };
   }
 
@@ -272,6 +327,9 @@ export class CloudStore {
       secretCreatedAt: row.secret_created_at,
       anthropicKey: row.anthropic_key_hint && row.anthropic_key_updated_at ? { hint: row.anthropic_key_hint, updatedAt: row.anthropic_key_updated_at } : null,
       model: row.model,
+      connections: connectionsOf(row),
+      brandTokens: brandTokensOf(row),
+      design: row.design && row.design_updated_at ? { characters: row.design.length, updatedAt: row.design_updated_at } : null,
     };
   }
 }

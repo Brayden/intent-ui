@@ -10,6 +10,7 @@ import { TableOfContents } from "@cloudflare/kumo/components/table-of-contents";
 import { Tabs } from "@cloudflare/kumo/components/tabs";
 import { Text } from "@cloudflare/kumo/components/text";
 import { Toolbar } from "@cloudflare/kumo/components/toolbar";
+import { ControlSlotProvider } from "./toolbar";
 import { Button } from "@cloudflare/kumo/components/button";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import type {
@@ -148,25 +149,38 @@ export function KumoSidebar({ nodeId, node, props, scope, renderNode, childNodes
 /** In a toolbar, text-like inputs take the free space; buttons and menus keep their size. */
 const GROWS = new Set(["TextInput", "Autocomplete", "Combobox"]);
 
+/**
+ * Kumo's Toolbar: one grouped card with its controls flush and divided. Each child is one segment
+ * (Kumo rounds the first and last and draws the dividers on these direct children), and the
+ * children draw their toolbar variants (see toolbar.ts).
+ */
 export function KumoToolbar({ node, scope, renderNode }: CatalogComponentProps<Record<string, never>>) {
   const { block } = useBlock();
   return (
-    <Toolbar className="flex w-full min-w-0 flex-wrap items-center gap-2">
-      {node.children?.map((id) => {
-        const child = block.nodes[id];
-        const grows = !!child && !("kind" in child) && GROWS.has(child.type);
-        return (
-          <div key={id} className={grows ? "min-w-48 flex-1" : "shrink-0"}>
-            {renderNode(id, scope)}
-          </div>
-        );
-      })}
+    <Toolbar className="flex w-full min-w-0 items-stretch">
+      <ControlSlotProvider value="toolbar">
+        {node.children?.map((id) => {
+          const child = block.nodes[id];
+          const grows = !!child && !("kind" in child) && GROWS.has(child.type);
+          return (
+            <div key={id} className={grows ? "flex min-w-48 flex-1 items-stretch [&>*]:flex-1" : "flex shrink-0 items-stretch"}>
+              {renderNode(id, scope)}
+            </div>
+          );
+        })}
+      </ControlSlotProvider>
     </Toolbar>
   );
 }
 
 export function KumoButtonGroup({ node, props, scope, renderNode }: CatalogComponentProps<ButtonGroupProps>) {
-  return <ButtonGroup aria-label={props.label}>{node.children?.map((id) => renderNode(id, scope))}</ButtonGroup>;
+  // Kumo overlaps joined buttons by a pixel on its direct children; while editing, each button sits
+  // in a `display: contents` span (right-click targeting), so overlap the button inside it too.
+  return (
+    <ButtonGroup aria-label={props.label} className="[&>*:not(:first-child)>:is(button,a)]:-ms-px">
+      <ControlSlotProvider value="buttonGroup">{node.children?.map((id) => renderNode(id, scope))}</ControlSlotProvider>
+    </ButtonGroup>
+  );
 }
 
 export function KumoMenuBar({ nodeId, node, props, scope, childNodes }: CatalogComponentProps<MenuBarProps>) {

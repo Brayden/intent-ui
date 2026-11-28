@@ -50,7 +50,7 @@ export function describeTools(catalog: ToolInfo[], call: ToolUseBlock): string |
     .map(({ connection, tool }) => {
       const info = catalog.find((t) => t.connection === connection && t.name === tool);
       if (!info) return `## ${connection} / ${tool}\nNot an available tool.`;
-      return `## ${info.connection} / ${info.name} (${info.readOnly ? "read-only" : "WRITE"}${info.destructive ? ", destructive" : ""})\n${info.description}\ninput: ${JSON.stringify(info.inputSchema)}`;
+      return `## ${info.connection} / ${info.name} (${info.readOnly ? "read-only" : "WRITE"}${info.destructive ? ", destructive" : ""})\n${info.description}\ninput: ${JSON.stringify(info.inputSchema)}${info.outputSchema ? `\noutput: ${JSON.stringify(info.outputSchema)}` : ""}`;
     })
     .join("\n\n");
 }

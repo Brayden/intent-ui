@@ -1,11 +1,8 @@
-import type { Access, ConnectionTool } from "../../shared/api";
+import { READ_NAME, type Access, type ConnectionTool } from "../../shared/api";
 import type { McpTool } from "../mcp/client";
 
 /** The user's overrides for one tool; unset fields fall back to the defaults below. */
 export type ToolPolicy = { enabled?: boolean; readOnly?: boolean };
-
-/** Names that read without changing anything, for servers that don't annotate their tools. */
-const READ_NAME = /^(get|list|search|read|fetch|find|query|describe|show|view|lookup|count|check)[_-]/i;
 
 /**
  * The gatekeeper's view of an MCP tool (ADR 0014): read vs write from the server's annotations

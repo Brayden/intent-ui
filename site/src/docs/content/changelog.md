@@ -16,6 +16,16 @@ The first public release.
 
 **New**
 
+- Brand tokens: map Kumo's tokens to your own CSS variables (dashboard, or the server's
+  `brandTokens`). The SDK's stylesheet now applies only to Intent UI's own elements, includes a
+  scoped reset, and holds up against your global element styles.
+- Design rules: your product's DESIGN.md (page structure, patterns, empty states, voice), in the
+  dashboard or as the server's `design` option. Cached with the tool definitions, so it costs
+  little per request.
+- Your site's tools: pass `tools` to the provider, or register them with WebMCP, and customizations
+  read and act on your product's data in the user's browser, with no connections to set up. Writes
+  run only from clicks. `connections: "page"` (a dashboard setting on the managed API) keeps
+  customizations to your own tools.
 - The managed API: create a project in the dashboard, add your Anthropic API key, and pass
   `publishableKey` to the provider; no server of your own. Users are anonymous per browser, or signed in with `getToken` and
   `createUserToken` from `@intent-ui/server/token`.

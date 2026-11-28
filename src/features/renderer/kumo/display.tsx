@@ -32,6 +32,7 @@ import type { CatalogComponentProps } from "../catalog/types";
 import { formatValue } from "../lib/format";
 import type { Scope } from "../lib/resolve";
 import { useChildAction } from "./childAction";
+import { ControlSlotProvider } from "./toolbar";
 import { ICONS } from "./icons";
 
 const text = (value: unknown) => (value === undefined || value === null ? "" : typeof value === "string" ? value : formatValue(value));
@@ -53,7 +54,12 @@ export function KumoIcon({ props }: CatalogComponentProps<IconProps>) {
 
 export function KumoBanner({ node, props, scope, renderNode }: CatalogComponentProps<BannerProps>) {
   const Icon = props.icon ? ICONS[props.icon] : undefined;
-  const actions = node.children?.length ? <div className="flex gap-2">{node.children.map((id) => renderNode(id, scope))}</div> : undefined;
+  // Buttons in a banner draw as Banner.Action, styled for its variant (see toolbar.ts).
+  const actions = node.children?.length ? (
+    <ControlSlotProvider value="banner">
+      <div className="flex gap-2">{node.children.map((id) => renderNode(id, scope))}</div>
+    </ControlSlotProvider>
+  ) : undefined;
   return (
     <Banner
       variant={props.variant}

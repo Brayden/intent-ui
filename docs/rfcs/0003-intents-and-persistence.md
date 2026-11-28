@@ -7,7 +7,7 @@
 | **Created** | 2026-11-07 |
 | **Last updated** | 2026-11-07 |
 | **Builds on** | [RFC 0001](0001-continuous-generative-ui.md), [RFC 0002](0002-spec-format-v0.md), ADRs [0001](../decisions/0001-spec-is-source-of-truth.md), [0003](../decisions/0003-template-library-and-reuse.md), [0008](../decisions/0008-persistence-data-layer-and-compose.md), [0011](../decisions/0011-generated-pages-and-routes.md)–[0015](../decisions/0015-connection-access-levels.md) |
-| **Artifacts** | [JSON Schemas](../spec/schema/), [Kumo catalog](../spec/catalogs/kumo-2.17.json), [conformance suite](../spec/conformance/) — see [docs/spec](../spec/README.md) |
+| **Artifacts** | [JSON Schemas](../spec/schema/), [Kumo catalog](../spec/catalogs/kumo-2.19.json), [conformance suite](../spec/conformance/) — see [docs/spec](../spec/README.md) |
 
 ## Abstract
 
@@ -20,7 +20,7 @@ user invokes them, then persisted and reused).
 
 IAP does not depend on a component library. UI trees use component types from a **catalog**, and
 a host **binding** maps those types to whatever library it renders with. This document uses
-[Kumo](https://kumo-ui.com) (`@cloudflare/kumo` 2.17) as the example binding.
+[Kumo](https://kumo-ui.com) (`@cloudflare/kumo` 2.19) as the example binding.
 
 The JSON Schemas in [`docs/spec/schema`](../spec/schema/) are normative for shapes. This document
 is normative for behavior. Where they disagree, that is a bug in one of them; please report it.
@@ -95,7 +95,7 @@ Schema: [`document.schema.json`](../spec/schema/document.schema.json).
   "version": 42,                     // +1 per accepted change (§11.4)
   "spec": {
     "specVersion": 0,                // document format revision; 0 for all IAP 0.x drafts
-    "catalogVersion": "kumo@2.17",   // catalog id@version the trees were validated against
+    "catalogVersion": "kumo@2.19",   // catalog id@version the trees were validated against
     "pages":   { /* id → Page, §4 */ },
     "blocks":  { /* id → Block, §6 */ },
     "sources": { /* id → Source, §5 */ }
@@ -326,11 +326,11 @@ A tree is a flat map of nodes keyed by id. A node is a **component node** or an 
 ### 7.2 Catalogs
 
 Schema: [`catalog.schema.json`](../spec/schema/catalog.schema.json). Example:
-[`kumo-2.17.json`](../spec/catalogs/kumo-2.17.json).
+[`kumo-2.19.json`](../spec/catalogs/kumo-2.19.json).
 
 ```jsonc
 {
-  "id": "kumo", "version": "2.17",
+  "id": "kumo", "version": "2.19",
   "components": {
     "Dialog": {
       "description": "A modal. Actions go in its footer, never as Buttons in the body…",
@@ -651,7 +651,7 @@ A user connected GitHub and asked: "show my team's open PRs; clicking one shows 
   "version": 3,
   "spec": {
     "specVersion": 0,
-    "catalogVersion": "kumo@2.17",
+    "catalogVersion": "kumo@2.19",
     "pages": {
       "home": { "id": "home", "title": "Team PRs", "params": {},
         "layout": { "root": "main", "nodes": { "main": { "kind": "slot" } } } }

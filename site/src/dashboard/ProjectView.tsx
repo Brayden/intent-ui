@@ -1,10 +1,14 @@
 import { Banner, Empty, Loader } from "@cloudflare/kumo";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { onInternalClick } from "../router";
+import { BrandTokensSection } from "./BrandTokensSection";
+import { DataSection } from "./DataSection";
+import { DesignSection } from "./DesignSection";
 import { InstallSection } from "./InstallSection";
 import { KeysSection } from "./KeysSection";
 import { ModelSection } from "./ModelSection";
 import { OriginsSection } from "./OriginsSection";
+import { ProjectTitle } from "./ProjectTitle";
 import { UsageSection } from "./UsageSection";
 import { UsersSection } from "./UsersSection";
 import { useProject } from "./useProject";
@@ -26,7 +30,7 @@ export function ProjectView({ id }: { id: string }) {
         <a href="/dashboard" onClick={onInternalClick} className="inline-flex items-center gap-1 self-start text-sm text-kumo-subtle no-underline hover:text-kumo-default">
           <ArrowLeft size={14} aria-hidden /> Projects
         </a>
-        <h1 className="m-0 text-2xl font-semibold text-kumo-strong">{project.name}</h1>
+        <ProjectTitle name={project.name} onRename={actions.rename} />
         <p className="m-0 font-mono text-xs text-kumo-subtle">{project.id}</p>
       </div>
       {error && <Banner variant="error" description={error} />}
@@ -41,6 +45,9 @@ export function ProjectView({ id }: { id: string }) {
         onSaveGeneration={actions.setGeneration}
       />
       <OriginsSection project={project} onSave={actions.setOrigins} />
+      <DataSection project={project} onChange={(connections) => void actions.setConnections(connections)} />
+      <BrandTokensSection project={project} onSave={actions.setBrandTokens} />
+      <DesignSection projectId={project.id} onSaved={actions.reload} />
       <KeysSection project={project} onCreate={() => void actions.createKey()} onRevoke={(keyId) => void actions.revokeKey(keyId)} />
       <UsersSection project={project} onAnonymous={(on) => void actions.setAnonymous(on)} onRotate={actions.rotateSecret} />
       <UsageSection project={project} />

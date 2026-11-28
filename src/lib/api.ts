@@ -1,4 +1,4 @@
-import type { ApiError } from "../../shared/api";
+import { PAGE_SESSION_HEADER, type ApiError } from "../../shared/api";
 
 /** An API failure: the server's message (plus details), and the status and body for callers that care. */
 export class ApiRequestError extends Error {
@@ -41,10 +41,24 @@ export function apiUrl(path: string): string {
   return path.startsWith("/api") ? config.base + path.slice("/api".length) : path;
 }
 
+/**
+ * This tab's page session (ADR 0020), set by the SDK while the page has tools: resolves to the
+ * session id once its socket is up (or null). Requests carry it so the server can call the page's
+ * tools; requests to set it up don't wait for it.
+ */
+let pageSession: (() => Promise<string | null>) | null = null;
+
+export function setPageSession(get: (() => Promise<string | null>) | null): void {
+  pageSession = get;
+}
+
 /** The configured fetch, with the configured headers merged into `init`. */
 async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(config.headers ? await config.headers() : undefined);
   for (const [name, value] of new Headers(init.headers)) headers.set(name, value);
+  // Setting up the page socket, and the client's own settings, don't wait for the socket.
+  const session = pageSession && !path.startsWith("/api/page/") && path !== "/api/capabilities" ? await pageSession() : null;
+  if (session) headers.set(PAGE_SESSION_HEADER, session);
   return config.fetch(apiUrl(path), { ...init, headers });
 }
 

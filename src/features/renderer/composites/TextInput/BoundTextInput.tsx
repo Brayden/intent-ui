@@ -1,5 +1,7 @@
 import { Input, InputGroup } from "@cloudflare/kumo/components/input";
+import { Toolbar } from "@cloudflare/kumo/components/toolbar";
 import { ICONS } from "../../kumo/icons";
+import { useInToolbar } from "../../kumo/toolbar";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { TextInputProps } from "../../../../../shared/catalog";
 import type { CatalogComponentProps } from "../../catalog/types";
@@ -77,7 +79,27 @@ export function BoundTextInput(component: CatalogComponentProps<TextInputProps>)
     type: props.type,
     ...binding,
   };
+  const inToolbar = useInToolbar();
   const Icon = props.icon ? ICONS[props.icon] : undefined;
+  // In a Toolbar: its flush input (Kumo's pattern); the label becomes the accessible name.
+  if (inToolbar) {
+    const named = { ...inputProps, "aria-label": props.label ?? props.placeholder };
+    if (Icon || props.prefix || props.suffix) {
+      return (
+        <Toolbar.InputGroup aria-label={named["aria-label"]}>
+          {Icon && (
+            <InputGroup.Addon>
+              <Icon size={16} />
+            </InputGroup.Addon>
+          )}
+          {props.prefix && <InputGroup.Addon>{props.prefix}</InputGroup.Addon>}
+          <InputGroup.Input {...named} />
+          {props.suffix && <InputGroup.Addon align="end">{props.suffix}</InputGroup.Addon>}
+        </Toolbar.InputGroup>
+      );
+    }
+    return <Toolbar.Input {...named} />;
+  }
   // Addons (an icon, fixed text before or after the value) need Kumo's InputGroup.
   if (Icon || props.prefix || props.suffix) {
     return (

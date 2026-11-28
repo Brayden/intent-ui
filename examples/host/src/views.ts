@@ -19,18 +19,30 @@ function load(): View[] {
   }
 }
 
+function save(views: View[]): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(views));
+  } catch {
+    // Not saved; the list still holds in this tab.
+  }
+}
+
+/** The next free "View N" title (numbers aren't reused while a view with them exists). */
+export function nextViewTitle(views: View[]): string {
+  const numbers = views.map((view) => Number(/^View (\d+)$/.exec(view.title)?.[1] ?? 0));
+  return `View ${Math.max(0, ...numbers) + 1}`;
+}
+
 export function useViews() {
   const [views, setViews] = useState<View[]>(load);
-  const add = useCallback((view: View) => {
+  const update = useCallback((change: (current: View[]) => View[]) => {
     setViews((current) => {
-      const next = [...current.filter((v) => v.id !== view.id), view];
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // Not saved; the view is still open in this tab.
-      }
+      const next = change(current);
+      save(next);
       return next;
     });
   }, []);
-  return { views, add };
+  const add = useCallback((view: View) => update((current) => [...current.filter((v) => v.id !== view.id), view]), [update]);
+  const remove = useCallback((id: string) => update((current) => current.filter((v) => v.id !== id)), [update]);
+  return { views, add, remove };
 }

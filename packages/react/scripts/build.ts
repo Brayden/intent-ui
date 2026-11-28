@@ -1,13 +1,15 @@
 /**
  * Builds @intent-ui/react: one ES module (the renderer and generated-page experience it uses
  * from this repo are bundled in; React, Kumo, Phosphor, JSONata, Zod and ECharts stay external), type
- * declarations, and `styles.css` with every class it uses (Kumo tokens + Tailwind utilities, no
- * reset), so hosts without Tailwind get styled UI. Run with Bun: `bun packages/react/scripts/build.ts`.
+ * declarations, and `styles.css` with every class it uses (Kumo tokens + Tailwind utilities, and
+ * Tailwind's reset), all scoped to Intent UI's own elements, so hosts without Tailwind get styled
+ * UI and nothing of it touches the host's page (ADR 0023). Run with Bun: `bun packages/react/scripts/build.ts`.
  */
 import { $ } from "bun";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compile } from "tailwindcss";
+import { GUARD_CSS, RESET_LAYER, scopeCss, TOKENS_LAYER } from "./scopeCss";
 
 const pkg = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const root = resolve(pkg, "../..");
@@ -49,12 +51,22 @@ const files = (dir: string): string[] =>
   });
 const candidates = new Set<string>();
 for (const file of [...files(`${pkg}/dist`), ...files(`${modules}/@cloudflare/kumo/dist`)]) {
-  for (const token of readFileSync(file, "utf8").split(/[\s"'`]+/)) if (token && token.length < 200) candidates.add(token);
+  // Not split on single quotes: classes contain them (e.g. Kumo's `[&>*:not([aria-hidden='true'])]:border-l`).
+  // Single-quoted strings are added without their quotes too.
+  for (const token of readFileSync(file, "utf8").split(/[\s"`]+/)) {
+    if (!token || token.length >= 200) continue;
+    candidates.add(token);
+    const unquoted = token.replace(/^'+|'+[,;)\]]*$/g, "");
+    if (unquoted !== token) candidates.add(unquoted);
+  }
 }
+// Utilities are unlayered (unlayered host CSS would beat any layer) and, like everything else,
+// scoped to Intent UI's elements by scopeCss; the reset (Tailwind's preflight) is scoped too.
 const input = `
 @import "@cloudflare/kumo/styles/tailwind";
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss/preflight.css" layer(${RESET_LAYER});
+@import "tailwindcss/utilities.css";
 `;
 const stylesheet = (id: string, base: string) => {
   if (id.startsWith(".")) return resolve(base, id);
@@ -69,7 +81,8 @@ const compiler = await compile(input, {
     return { path, base: dirname(path), content: readFileSync(path, "utf8") };
   },
 });
-await Bun.write(`${pkg}/dist/styles.css`, compiler.build([...candidates]));
+// The reset's and the tokens' layers are declared first, so they're the weakest (later layers win).
+await Bun.write(`${pkg}/dist/styles.css`, `@layer ${RESET_LAYER}, ${TOKENS_LAYER};\n${GUARD_CSS}${scopeCss(compiler.build([...candidates]))}`);
 
 await $`${root}/node_modules/.bin/tsc -p ${pkg}/tsconfig.build.json`.cwd(root);
 

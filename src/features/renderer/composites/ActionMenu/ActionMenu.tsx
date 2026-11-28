@@ -2,6 +2,7 @@ import { Button } from "@cloudflare/kumo/components/button";
 import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { CaretDownIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { ICONS } from "../../kumo/icons";
+import { useControlSlot } from "../../kumo/toolbar";
 import { isHtmlNode } from "../../../../../shared/spec";
 import type { CatalogComponentProps } from "../../catalog/types";
 import { useBlock, useDispatch } from "../../context";
@@ -11,6 +12,7 @@ import { MenuItemPropsSchema, type ActionMenuProps } from "../../../../../shared
 export function ActionMenu({ node, props, scope }: CatalogComponentProps<ActionMenuProps>) {
   const { block } = useBlock();
   const dispatch = useDispatch();
+  const slot = useControlSlot();
 
   const items = (node.children ?? []).flatMap((id) => {
     const child = block.nodes[id];
@@ -23,8 +25,11 @@ export function ActionMenu({ node, props, scope }: CatalogComponentProps<ActionM
     <DropdownMenu>
       <DropdownMenu.Trigger
         render={
-          props.trigger === "button" ? (
-            <Button size="sm">
+          slot === "buttonGroup" ? (
+            // A split button's caret: full size and the main button's variant, joined by the group.
+            <Button variant={props.variant ?? "secondary"} shape="square" aria-label={props.label} icon={<CaretDownIcon size={16} />} />
+          ) : props.trigger === "button" ? (
+            <Button size="sm" variant={props.variant}>
               {props.label}
               <CaretDownIcon size={14} />
             </Button>

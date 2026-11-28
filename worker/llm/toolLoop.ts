@@ -13,6 +13,7 @@ import {
   type ToolUseBlock,
 } from "./anthropic";
 import type { ToolInfo } from "../../shared/api";
+import { designBlock } from "./design";
 import { DESCRIBE_TOOL, describeTools, listsCompactly } from "./toolCatalog";
 
 const MAX_ATTEMPTS = 3;
@@ -62,6 +63,10 @@ export type LoopStatus =
 
 const MAX_TURNS = MAX_ATTEMPTS + MAX_OBSERVATIONS + MAX_DESCRIBES;
 
+/** Added to the system prompt when the app allows only its own data. */
+export const PAGE_ONLY_NOTE = `# This app's data only
+This app lets you use only its own tools (listed under "Available tools"). web_search, the web connection and research sources aren't available, and the user can't add connections. If a request needs data those tools don't have, decline and say what's missing.`;
+
 /**
  * Asks the model to answer with a final tool call, validates it, and feeds issues back until
  * it's valid or attempts run out. Every `tool_use` in a model message gets a `tool_result` in
@@ -88,14 +93,21 @@ export async function runToolLoop<T>(env: Env, options: ToolLoopOptions<T>): Pro
   let describes = 0;
   const catalog = options.toolCatalog && listsCompactly(options.toolCatalog) ? options.toolCatalog : null;
   const tools = catalog ? [DESCRIBE_TOOL, ...options.tools] : options.tools;
+  // An app that uses only its own data has no web search (ADR 0020); the prompt says so.
+  const pageOnly = env.connectionsPolicy === "page";
+  const serverTools = pageOnly ? [] : (options.serverTools ?? []);
+  const system = pageOnly ? `${options.system}\n\n${PAGE_ONLY_NOTE}` : options.system;
+  // The product's design rules shape what's built; refreshing researched data builds nothing.
+  const preamble = env.generation?.kind === "research" ? null : designBlock(env.design);
 
   for (let turn = 0; turn < MAX_TURNS && attempts < MAX_ATTEMPTS; turn++) {
     // When streaming, final tools stream their input as it's written (fine-grained streaming).
     const streamed = options.onToolInput ? tools.map((tool) => (options.tools.includes(tool) ? { ...tool, eager_input_streaming: true } : tool)) : tools;
     const request = {
-      system: options.system,
+      system,
+      ...(preamble ? { preamble } : {}),
       messages,
-      tools: [...streamed, ...(options.serverTools ?? [])],
+      tools: [...streamed, ...serverTools],
       tool_choice: { type: "auto" as const },
     };
     const finalNames = new Set(options.tools.map((tool) => tool.name));

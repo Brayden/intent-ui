@@ -184,15 +184,18 @@ export const ButtonGroupPropsSchema = z.object({ label: z.string().describe("Acc
 export type ButtonGroupProps = z.infer<typeof ButtonGroupPropsSchema>;
 export const buttonGroupSpec: CatalogSpec = {
   type: "ButtonGroup",
-  description: "Buttons joined into one control, e.g. Deploy | Rollback, or view switches.",
+  description:
+    "Buttons joined into one control: a split button (the main action, then an ActionMenu of related ones; give both the same variant), Deploy | Rollback, or view switches.",
   props: ButtonGroupPropsSchema,
-  children: { only: "Button" },
+  children: { only: ["Button", "ActionMenu"] },
   example: {
     root: "g",
     nodes: {
-      g: { type: "ButtonGroup", props: { label: "Deployment" }, children: ["a", "b"] },
-      a: { type: "Button", props: { label: "Deploy", icon: "rocket" }, action: { name: "refresh" } },
-      b: { type: "Button", props: { label: "Rollback", icon: "arrows-clockwise" }, action: { name: "refresh" } },
+      g: { type: "ButtonGroup", props: { label: "Deploy" }, children: ["a", "m"] },
+      a: { type: "Button", props: { label: "Deploy", variant: "primary", icon: "rocket" }, action: { name: "refresh" } },
+      m: { type: "ActionMenu", props: { label: "More deploy options", variant: "primary" }, children: ["s", "r"] },
+      s: { type: "MenuItem", props: { label: "Deploy to staging" }, action: { name: "refresh" } },
+      r: { type: "MenuItem", props: { label: "Roll back", icon: "arrows-clockwise" }, action: { name: "refresh" } },
     },
   },
 };

@@ -22,6 +22,10 @@ What Intent UI can see and do in your product, and the controls you have.
   separately and are only readable with that user's session.
 - **Editing is a permission.** `canEdit` on the provider decides who can make changes; everyone sees
   the customizations they already have.
+- **Your site's tools run in the browser.** Tools you pass to the provider (or register with WebMCP)
+  run with your page's own session; no credentials reach Intent UI. The server may only ask the
+  page to run reads, and the page refuses anything else; writes run only from the user's clicks.
+  With `connections: "page"`, nothing outside your tools is reachable.
 - **Data errors stay with builders.** When a page's data fails to load, the service's message (which
   can include internal URLs or ids) shows only to users who can edit; others see "Couldn't load this
   data". `onError` receives the details either way.

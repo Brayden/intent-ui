@@ -20,6 +20,10 @@ export type IntentUIContextValue = {
   patches: HostPatch[];
   /** Removes one customization (saved immediately). */
   removePatch: (id: string) => void;
+  /** The page's own tools Intent UI can use (WebMCP and the provider's `tools`). */
+  pageTools: Array<{ name: string; description: string; readOnly: boolean }>;
+  /** What the server allows (null until known): "page" means only the page's tools, no user connections. */
+  connections: "all" | "page" | null;
 };
 
 export const IntentUIContextInternal = createContext<IntentUIContextValue | null>(null);

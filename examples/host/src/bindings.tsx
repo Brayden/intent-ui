@@ -1,4 +1,5 @@
-import { defineBindings, formatValue } from "../../../packages/react/src";
+import { LayerCard } from "@cloudflare/kumo";
+import { builtinComponent, defineBindings, formatValue } from "../../../packages/react/src";
 import { StatusPill } from "./components/StatusPill";
 
 /**
@@ -13,6 +14,15 @@ const TONES: Partial<Record<string, "neutral" | "success" | "warning" | "error" 
   info: "info",
 };
 
+/** The built-in table (selection, clickable rows, formats, loading and empty states), kept as is. */
+const KumoDataTable = builtinComponent("DataTable");
+
 export const bindings = defineBindings({
   Badge: ({ props }) => <StatusPill tone={TONES[props.variant] ?? "neutral"}>{formatValue(props.text)}</StatusPill>,
+  // Tables sit in a LayerCard, as on Kumo's table page (https://kumo-ui.com/components/table/).
+  DataTable: (binding) => (
+    <LayerCard className="overflow-hidden p-0">
+      <KumoDataTable {...binding} />
+    </LayerCard>
+  ),
 });

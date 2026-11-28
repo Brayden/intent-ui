@@ -4,6 +4,10 @@ import { BlockTreeSchema, LayoutTreeSchema } from "./nodes";
 import { SourceSchema, type SourceStatus } from "./sources";
 import { JsonSchemaSchema } from "./values";
 
+/** The Kumo release the built-in catalog follows; documents record it as `catalogVersion`. */
+export const KUMO_VERSION = "2.19";
+export const CATALOG_VERSION = `kumo@${KUMO_VERSION}`;
+
 export const SPEC_VERSION = 0;
 
 /** Plain-language meaning and dependencies of a computed field (RFC 0002 §5.2). */

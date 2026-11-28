@@ -1,10 +1,10 @@
 {
   "$schema": "https://intent-ui.com/spec/0.1/catalog.schema.json",
   "id": "kumo",
-  "version": "2.17",
+  "version": "2.19",
   "components": {
     "ActionMenu": {
-      "description": "A dropdown menu (Kumo DropdownMenu): a '⋯' button, or a labelled button with `trigger: button`. Children must be MenuItem nodes, each with an action (often a deferred `intent`).",
+      "description": "A dropdown menu (Kumo DropdownMenu): a '⋯' button, or a labelled button with `trigger: button`. Children must be MenuItem nodes, each with an action (often a deferred `intent`). Inside a ButtonGroup after a Button it's a split button's caret: set `variant` to the Button's.",
       "props": {
         "type": "object",
         "properties": {
@@ -17,6 +17,17 @@
             "enum": [
               "dots",
               "button"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "ghost",
+              "outline",
+              "destructive",
+              "secondary-destructive"
             ]
           }
         },
@@ -465,7 +476,7 @@
       "action": "fired on click."
     },
     "ButtonGroup": {
-      "description": "Buttons joined into one control, e.g. Deploy | Rollback, or view switches.",
+      "description": "Buttons joined into one control: a split button (the main action, then an ActionMenu of related ones; give both the same variant), Deploy | Rollback, or view switches.",
       "props": {
         "type": "object",
         "properties": {
@@ -478,7 +489,8 @@
         ]
       },
       "children": [
-        "Button"
+        "Button",
+        "ActionMenu"
       ]
     },
     "CategoryChart": {

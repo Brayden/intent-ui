@@ -7,6 +7,8 @@ export const ActionMenuPropsSchema = z.object({
   label: z.string(),
   /** `dots`: a compact ⋯ button (rows, cards); `button`: a labelled button with a caret. */
   trigger: z.enum(["dots", "button"]).default("dots"),
+  /** The trigger's button variant; in a ButtonGroup (a split button), match the main Button's. */
+  variant: z.enum(["primary", "secondary", "ghost", "outline", "destructive", "secondary-destructive"]).optional(),
 });
 export type ActionMenuProps = z.infer<typeof ActionMenuPropsSchema>;
 
@@ -19,7 +21,7 @@ export type MenuItemProps = z.infer<typeof MenuItemPropsSchema>;
 
 export const actionMenuSpec: CatalogSpec = {
   type: "ActionMenu",
-  description: "A dropdown menu (Kumo DropdownMenu): a '⋯' button, or a labelled button with `trigger: button`. Children must be MenuItem nodes, each with an action (often a deferred `intent`).",
+  description: "A dropdown menu (Kumo DropdownMenu): a '⋯' button, or a labelled button with `trigger: button`. Children must be MenuItem nodes, each with an action (often a deferred `intent`). Inside a ButtonGroup after a Button it's a split button's caret: set `variant` to the Button's.",
   props: ActionMenuPropsSchema,
   children: { only: "MenuItem" },
 };

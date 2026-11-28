@@ -3,8 +3,10 @@ import apiReact from "./content/api-react.md?raw";
 import apiServer from "./content/api-server.md?raw";
 import changelog from "./content/changelog.md?raw";
 import components from "./content/components.md?raw";
+import brand from "./content/brand.md?raw";
 import concepts from "./content/concepts.md?raw";
 import customizingPages from "./content/customizing-pages.md?raw";
+import designRules from "./content/design-rules.md?raw";
 import dataAndTools from "./content/data-and-tools.md?raw";
 import frameworks from "./content/frameworks.md?raw";
 import generatedPages from "./content/generated-pages.md?raw";
@@ -15,6 +17,7 @@ import selfHosting from "./content/self-hosting.md?raw";
 import serverAndClient from "./content/server-and-client.md?raw";
 import server from "./content/server.md?raw";
 import yourComponents from "./content/your-components.md?raw";
+import yourSitesTools from "./content/your-sites-tools.md?raw";
 
 /*
  * The docs' structure: sections and pages in reading order. Each page is a Markdown file in
@@ -43,7 +46,10 @@ export const DOC_SECTIONS: DocSection[] = [
       page("customizing-pages", "Customizing your pages", customizingPages),
       page("generated-pages", "Generated pages", generatedPages),
       page("your-components", "Your components", yourComponents),
+      page("design-rules", "Design rules (DESIGN.md)", designRules),
+      page("brand", "Your brand", brand),
       page("data-and-tools", "Data and tools", dataAndTools),
+      page("your-sites-tools", "Your site's tools (WebMCP)", yourSitesTools),
       page("server", "Running the server", server),
       page("frameworks", "Frameworks and routers", frameworks),
       page("security", "Security and privacy", security),

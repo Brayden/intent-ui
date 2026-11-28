@@ -36,6 +36,8 @@ Wrap your app (or the part that uses Intent UI) once.
 | `redact` | `(text, element) => string` | — | Scrubs an element's text before it's sent to the model. |
 | `onError` | `(error, { action }) => void` | `console.error` | Errors that can't be fully shown in place, including every failed data load with the service's message. |
 | `patches` | `Patch[]` | `[]` | Customizations you supply in code, in addition to the user's. |
+| `tools` | `PageToolDefinition[]` | `[]` | Your page's own tools, run in the browser. See [Your site's tools](/docs/your-sites-tools). |
+| `webMCP` | `boolean` | `true` | Also use tools the page registers with WebMCP. |
 
 ## useIntentUI
 
@@ -52,6 +54,7 @@ Intent UI's state and actions, for your own UI. Must be called inside the provid
 | `patchStatus` | `PatchStatus` | On this page: `applied`, `relocated`, `orphaned` and `refused` patch ids. |
 | `removePatch` | `(id: string) => void` | Removes one of the user's customizations. |
 | `endpoint` | `string` | The provider's endpoint. |
+| `pageTools` | `{ name, description, readOnly }[]` | The page's tools Intent UI can use. |
 
 ## GeneratedPage
 
@@ -64,6 +67,9 @@ A fully generated page on one of your routes.
 | `onCreate` | `(id: string) => void` | Called with the new document's id when it started from scratch. |
 | `title` | `string` | Title for a new document. Default `"Untitled page"`. |
 | `children` | `ReactNode` | Shown instead while customizations are switched off. |
+
+`deleteGeneratedPage(id)` deletes a page's document and everything built in it, for the current
+user. Remove the id from your own list too.
 
 ## Protected
 
@@ -88,6 +94,8 @@ Most apps use `openSettings()` instead.
   that are drawn by their parent.
 - `bindComponent(definition, Component)`: the binding for one of your own types, with props typed
   from its schema. Spread it into `defineBindings`.
+- `builtinComponent(type)`: the built-in implementation of a type, to wrap in a binding (e.g. a
+  `DataTable` inside your card) instead of rebuilding it.
 - `defineComponentType(definition)`, `defineCatalog({ types, only })`: your catalog. Also exported
   from `@intent-ui/react/catalog`, which has no React, for importing in your Worker.
 - `ComponentBindings`, `BindingProps<K>`: the types behind it.

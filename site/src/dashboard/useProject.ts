@@ -18,9 +18,12 @@ export function useProject(id: string) {
   useEffect(reload, [reload]);
 
   const actions = {
+    reload,
     rename: async (name: string) => setProject(await cloud.updateProject(id, { name })),
     setOrigins: async (allowedOrigins: string[]) => setProject(await cloud.updateProject(id, { allowedOrigins })),
     setAnonymous: async (allowAnonymous: boolean) => setProject(await cloud.updateProject(id, { allowAnonymous })),
+    setConnections: async (connections: "all" | "page") => setProject(await cloud.updateProject(id, { connections })),
+    setBrandTokens: async (brandTokens: Record<string, string>) => setProject(await cloud.updateProject(id, { brandTokens })),
     setAnthropicKey: async (key: string) => setProject(await cloud.setAnthropicKey(id, key)),
     removeAnthropicKey: async () => setProject(await cloud.removeAnthropicKey(id)),
     setGeneration: async (update: { model?: string | null; dailyGenerationLimit?: number }) => setProject(await cloud.updateProject(id, update)),

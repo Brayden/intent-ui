@@ -1,19 +1,23 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { Switch } from "@cloudflare/kumo/components/switch";
-import { GearSix, MagicWand, Plus } from "@phosphor-icons/react";
-import { GeneratedPage, IntentUIProvider, useIntentUI } from "../../../packages/react/src";
+import { LayerDialog } from "@cloudflare/kumo/components/layer-dialog";
+import { GearSix, MagicWand, Plus, Trash } from "@phosphor-icons/react";
+import { useState } from "react";
+import { deleteGeneratedPage, GeneratedPage, IntentUIProvider, useIntentUI } from "../../../packages/react/src";
 import { BillingPage } from "./pages/BillingPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { WorkersPage } from "./pages/WorkersPage";
 import { go, link, usePathname } from "./router";
 import { bindings } from "./bindings";
 import { intentUIConnection, intentUIMode } from "./intentUI";
-import { useViews } from "./views";
+import { acmeTools } from "./tools";
+import { nextViewTitle, useViews, type View } from "./views";
 
 export function App() {
   return (
     // ⌘⇧K instead of ⌘K, as a host with its own ⌘K menu (like a cloud dashboard) would choose.
-    <IntentUIProvider {...intentUIConnection} components={bindings} shortcut="mod+shift+k">
+    // `tools`: this app's own data and actions, run in the browser (see tools.ts).
+    <IntentUIProvider {...intentUIConnection} components={bindings} shortcut="mod+shift+k" tools={acmeTools}>
       <Shell />
     </IntentUIProvider>
   );
@@ -34,7 +38,8 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 
 function Shell() {
   const pathname = usePathname();
-  const { views, add } = useViews();
+  const { views, add, remove } = useViews();
+  const [deleting, setDeleting] = useState<View | null>(null);
   const { mutationsEnabled, setMutationsEnabled, openSettings, openCommandMenu } = useIntentUI();
   const view = /^\/views\/([^/]+)/.exec(pathname)?.[1];
 
@@ -47,9 +52,18 @@ function Shell() {
         <NavLink href="/billing">Billing</NavLink>
         <p className="mt-4 px-3 text-xs font-medium tracking-wide text-kumo-subtle uppercase">Your views</p>
         {views.map((v) => (
-          <NavLink key={v.id} href={`/views/${v.id}`}>
-            {v.title}
-          </NavLink>
+          <div key={v.id} className="group relative">
+            <NavLink href={`/views/${v.id}`}>{v.title}</NavLink>
+            <Button
+              variant="ghost"
+              size="xs"
+              shape="square"
+              icon={Trash}
+              aria-label={`Delete ${v.title}`}
+              className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+              onClick={() => setDeleting(v)}
+            />
+          </div>
         ))}
         <Button variant="ghost" size="sm" icon={Plus} className="justify-start" onClick={() => go("/views/new")}>
           New view
@@ -71,7 +85,7 @@ function Shell() {
             Intent UI settings
           </Button>
         </header>
-        <main className="flex-1 p-6">
+        <main className="flex-1">
           {pathname === "/" ? (
             <OverviewPage />
           ) : pathname === "/workers" ? (
@@ -84,7 +98,7 @@ function Shell() {
               basePath="/views/new"
               title="Untitled view"
               onCreate={(id) => {
-                add({ id, title: `View ${views.length + 1}` });
+                add({ id, title: nextViewTitle(views) });
                 window.history.replaceState(null, "", `/views/${id}`);
                 window.dispatchEvent(new PopStateEvent("popstate"));
               }}
@@ -98,6 +112,49 @@ function Shell() {
           )}
         </main>
       </div>
+      {deleting && (
+        <DeleteViewDialog
+          view={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            remove(deleting.id);
+            if (view === deleting.id) go("/");
+            setDeleting(null);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Confirms, then deletes the view's document on the server and drops it from the list. */
+function DeleteViewDialog({ view, onClose, onDeleted }: { view: View; onClose: () => void; onDeleted: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const confirm = async () => {
+    setPending(true);
+    try {
+      await deleteGeneratedPage(view.id);
+      onDeleted();
+    } catch (cause) {
+      setError((cause as Error).message);
+      setPending(false);
+    }
+  };
+  return (
+    <LayerDialog.Alert open onOpenChange={(open) => !open && onClose()}>
+      <LayerDialog.Content size="sm">
+        <LayerDialog.Title>Delete {view.title}?</LayerDialog.Title>
+        <LayerDialog.Body>
+          <p className="m-0 text-sm text-kumo-subtle">Everything built in this view goes with it. This can't be undone.</p>
+          {error && <p className="m-0 mt-2 text-sm text-kumo-danger">{error}</p>}
+        </LayerDialog.Body>
+        <LayerDialog.Actions dismissLabel="Cancel">
+          <LayerDialog.Action variant="destructive" loading={pending} onClick={() => void confirm()}>
+            Delete
+          </LayerDialog.Action>
+        </LayerDialog.Actions>
+      </LayerDialog.Content>
+    </LayerDialog.Alert>
   );
 }

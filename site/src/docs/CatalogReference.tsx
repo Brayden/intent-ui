@@ -1,8 +1,8 @@
 import { Badge, Collapsible } from "@cloudflare/kumo";
 import { CodeBlock } from "@cloudflare/kumo/components/code";
 import { useState } from "react";
-import catalogJson from "../../../docs/spec/catalogs/kumo-2.17.json";
-import { CATALOG, type CatalogSpec } from "../../../shared/catalog";
+import catalogJson from "../../../docs/spec/catalogs/kumo-2.19.json";
+import { allowedChildren, CATALOG, type CatalogSpec } from "../../../shared/catalog";
 import { CATALOG_GROUPS, CatalogExample } from "../../../src/features/catalog";
 import { LazyMount } from "./LazyMount";
 
@@ -71,7 +71,7 @@ function PropsTable({ type }: { type: string }) {
 
 function ComponentEntry({ spec }: { spec: CatalogSpec }) {
   const [open, setOpen] = useState(false);
-  const children = typeof spec.children === "object" ? [spec.children.only] : [];
+  const children = allowedChildren(spec) ?? [];
   return (
     <section id={spec.type} className="flex min-w-0 scroll-mt-24 flex-col gap-4 py-8 first:pt-4">
       <div className="flex flex-wrap items-baseline gap-2">

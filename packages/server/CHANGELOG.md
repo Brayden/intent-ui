@@ -4,6 +4,12 @@
 
 First public release. Changes since the scaffold on `sdk-scaffold`:
 
+- `brandTokens`: Kumo tokens mapped to the host's CSS variables, served from `GET /capabilities` (ADR 0023).
+
+- `design`: your product's design rules (a DESIGN.md), in every generation as a cached system block (ADR 0022).
+
+- Page tools (ADR 0020): `POST /page/session` and `GET /page/socket` (held by `ConnectionsStore`, no new bindings), `GET /capabilities`, and the `connections: "page"` option to allow only the page's and your own tools.
+
 - The managed API: `publishableKey` (and `getToken`, `apiUrl`) on the provider; `createUserToken` in `@intent-ui/server/token` for signed-in users. OAuth callbacks no longer need the session (the user is carried in the OAuth `state`).
 
 - **Breaking:** element ids are hashed (`<component hash>.<n>`) instead of containing source paths; the readable id is in `data-iui-src` in development. Customizations made against the old ids won't re-find their targets.

@@ -11,8 +11,8 @@ export type CatalogSpec = {
   props: z.ZodType;
   /** Set when the node only makes sense inside this parent type, or one of these (e.g. DataColumn → DataTable). */
   parent?: string | string[];
-  /** Which children the node accepts. Defaults to "none". */
-  children?: "none" | "any" | { only: string };
+  /** Which children the node accepts: any, none (the default), or only this type (or these types). */
+  children?: "none" | "any" | { only: string | string[] };
   /** At most this many children of a type, e.g. `{ DialogAction: 1 }`. */
   childLimits?: Record<string, number>;
   /**
@@ -38,3 +38,7 @@ export type CatalogExample = {
   /** Initial UI state (/ui/...). */
   ui?: Record<string, unknown>;
 };
+
+/** The child types a spec allows, when it restricts them. */
+export const allowedChildren = (spec: Pick<CatalogSpec, "children">): string[] | null =>
+  typeof spec.children === "object" ? (Array.isArray(spec.children.only) ? spec.children.only : [spec.children.only]) : null;

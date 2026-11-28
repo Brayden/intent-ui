@@ -1,6 +1,6 @@
 import type { Result } from "./CloudDirectory";
 import { CloudError, CloudStore, type Sql } from "./store";
-import type { Account, KeyTarget, Project, ProjectDetail, ProjectUpdate, PublishableKey } from "./types";
+import type { Account, KeyTarget, Project, ProjectDesign, ProjectDetail, ProjectUpdate, PublishableKey } from "./types";
 
 /** The CloudDirectory as the APIs use it: the Durable Object's stub, or the store in-process (tests). */
 export type DirectoryApi = {
@@ -17,6 +17,8 @@ export type DirectoryApi = {
   rotateSecret(accountId: string, projectId: string): Promise<Result<string>>;
   setAnthropicKey(accountId: string, projectId: string, key: string): Promise<Result<ProjectDetail>>;
   removeAnthropicKey(accountId: string, projectId: string): Promise<Result<ProjectDetail>>;
+  design(accountId: string, projectId: string): Promise<Result<ProjectDesign>>;
+  saveDesign(accountId: string, projectId: string, text: string): Promise<Result<ProjectDesign>>;
   keyTarget(key: string): Promise<KeyTarget | null>;
   consumeGeneration(projectId: string): Promise<boolean>;
   recordUsage(projectId: string, inputTokens: number, outputTokens: number): Promise<void>;
@@ -47,6 +49,8 @@ export function localDirectory(sql: Sql, masterSecret?: string): DirectoryApi {
     rotateSecret: (accountId, projectId) => wrap(() => store.rotateSecret(accountId, projectId)),
     setAnthropicKey: (accountId, projectId, key) => wrap(() => store.setAnthropicKey(accountId, projectId, key)),
     removeAnthropicKey: (accountId, projectId) => wrap(() => store.removeAnthropicKey(accountId, projectId)),
+    design: (accountId, projectId) => wrap(() => store.design(accountId, projectId)),
+    saveDesign: (accountId, projectId, text) => wrap(() => store.saveDesign(accountId, projectId, text)),
     keyTarget: (key) => store.keyTarget(key),
     consumeGeneration: async (projectId) => store.consumeGeneration(projectId),
     recordUsage: async (projectId, input, output) => store.recordUsage(projectId, input, output),

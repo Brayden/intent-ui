@@ -50,6 +50,9 @@ export function createManagedApi(directoryFor: (env: Bindings) => DirectoryApi) 
     createIntentUIHandler({
       basePath: `/v1/${key}`,
       allowedOrigins: target.allowedOrigins,
+      connections: target.connections,
+      design: target.design ?? undefined,
+      brandTokens: target.brandTokens,
       session: (request) => managedSession(request, target),
       beforeGenerate: async (_context, env) => {
         // Every project brings its own Anthropic key; there's no shared one to fall back on.

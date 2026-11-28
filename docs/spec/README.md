@@ -8,7 +8,7 @@ Machine-readable parts of [RFC 0003: Intents and Persistence](../rfcs/0003-inten
 | [`schema/document.schema.json`](schema/document.schema.json) | JSON Schema (2020-12) for an IAP document (RFC §3). |
 | [`schema/change.schema.json`](schema/change.schema.json) | JSON Schema for a change (RFC §11.3). |
 | [`schema/catalog.schema.json`](schema/catalog.schema.json) | JSON Schema for a component catalog (RFC §7.2). |
-| [`catalogs/kumo-2.17.json`](catalogs/kumo-2.17.json) | The Kumo 2.17 catalog used by the reference implementation. |
+| [`catalogs/kumo-2.19.json`](catalogs/kumo-2.19.json) | The Kumo 2.19 catalog used by the reference implementation. |
 | [`conformance/`](conformance/) | Conformance fixtures (RFC §13). Each names its level and the rule it tests. |
 
 ## Generated, not hand-written

@@ -2,9 +2,11 @@
 
 Generated UI gets its data from **tools**: functions with a name, a description and a JSON input
 schema, which the model can call to look at data while it builds, and which a page's sources call
-every time it loads. Tools come from two places: your own API, and services each user connects.
+every time it loads. Tools come from three places: your page, in the browser (see
+[Your site's tools](/docs/your-sites-tools)); your own API, on the server; and services each user
+connects.
 
-## Your API as tools
+## Your API as tools (server)
 
 Pass `tools` to the server handler. A tool belongs to a **connection**: an id and name, the tools'
 descriptions, and a `call` function that runs one.

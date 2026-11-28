@@ -42,4 +42,12 @@ export interface Env extends Bindings {
   generation: GenerationContext | null;
   /** Reports each model call's usage to the host (its `onUsage` option). */
   reportUsage: (usage: ModelUsage) => void;
+  /** "page": only the page's and the host's own tools; no user connections, web or research (ADR 0020). */
+  connectionsPolicy: "all" | "page";
+  /** The tab's page session (its tools run in that tab), from the request header; null without one. */
+  pageSession: string | null;
+  /** The product's design rules (the handler's `design`), for every generation (ADR 0022). */
+  design: string | null;
+  /** Kumo tokens mapped to the host's CSS variables (the handler's `brandTokens`, ADR 0023). */
+  brandTokens: Record<string, string>;
 }

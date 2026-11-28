@@ -38,8 +38,9 @@ the user can come back to it:
 />
 ```
 
-Listing a user's views, naming them, and deleting them is up to your app: keep the ids you get
-from `onCreate`, as in the example host's sidebar.
+Listing a user's views and naming them is up to your app: keep the ids you get from `onCreate`,
+as in the example host's sidebar. To delete one, call `deleteGeneratedPage(id)` and drop it from
+your list.
 
 ## Building with the command menu
 

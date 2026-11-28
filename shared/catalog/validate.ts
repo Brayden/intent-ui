@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { CATALOG } from "./catalog";
 import { isAvailable } from "./configure";
+import { allowedChildren } from "./types";
 import { isHtmlNode, type BlockNode, type BlockTree } from "../spec/nodes";
 import { isPathRefLike } from "../spec/values";
 
@@ -106,8 +107,9 @@ export function validateBlockTree(tree: BlockTree, options: { overlay?: boolean;
     }
     for (const child of children) {
       const childType = typeOf(tree.nodes[child]);
-      if (typeof rule === "object" && childType && childType !== rule.only) {
-        issues.push(`node "${child}": ${type} children must be ${rule.only}, got ${childType}`);
+      const allowed = spec ? allowedChildren(spec) : null;
+      if (typeof rule === "object" && allowed && childType && !allowed.includes(childType)) {
+        issues.push(`node "${child}": ${type} children must be ${allowed.join(" or ")}, got ${childType}`);
       }
       visit(child, type, [...path, id]);
     }

@@ -1,13 +1,13 @@
-import type { ComponentType } from "react";
+import { createElement, type ComponentType } from "react";
 import type { z } from "zod";
 import type { DefinedComponentType } from "./catalog";
 import { CATALOG, type CatalogProps, type CatalogType } from "../../../shared/catalog";
-import type { CatalogComponent, CatalogComponentProps } from "../../../src/features/renderer";
+import { catalogEntry, type CatalogComponent, type CatalogComponentProps } from "../../../src/features/renderer";
 
 /**
  * What a binding for catalog type K receives:
  * - `props`: the type's props, validated against the catalog and with `{ path }` bindings resolved
- *   (see `CatalogProps` or docs/spec/catalogs/kumo-2.17.json for each type's contract).
+ *   (see `CatalogProps` or docs/spec/catalogs/kumo-2.19.json for each type's contract).
  * - `childNodes`: its children as data (e.g. a DataTable's DataColumns), and `renderNode(id, scope)`
  *   to render any child node.
  * - `fireAction()`: runs the node's action (e.g. a Button's click), as the catalog describes.
@@ -40,4 +40,22 @@ export function bindComponent<T extends string, P extends z.ZodType>(
   component: ComponentType<CatalogComponentProps<z.output<P>>>,
 ): Record<T, CatalogComponent> {
   return { [definition.type]: component as unknown as CatalogComponent } as Record<T, CatalogComponent>;
+}
+
+/**
+ * The built-in Kumo implementation of a catalog type, to wrap or extend in a binding instead of
+ * rebuilding it, e.g. a DataTable inside your card:
+ *
+ * ```tsx
+ * const KumoDataTable = builtinComponent("DataTable");
+ * defineBindings({ DataTable: (binding) => <LayerCard className="p-0"><KumoDataTable {...binding} /></LayerCard> });
+ * ```
+ */
+export function builtinComponent<K extends CatalogType>(type: K): ComponentType<BindingProps<K>> {
+  const Builtin = (props: BindingProps<K>) => {
+    const component = catalogEntry(type)?.component;
+    return component ? createElement(component as unknown as ComponentType<BindingProps<K>>, props) : null;
+  };
+  Builtin.displayName = `Builtin(${type})`;
+  return Builtin;
 }

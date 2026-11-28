@@ -1,6 +1,6 @@
-import type { Account, Project, ProjectDetail, ProjectUpdate, PublishableKey } from "../../worker/cloud/types";
+import type { Account, Project, ProjectDesign, ProjectDetail, ProjectUpdate, PublishableKey } from "../../worker/cloud/types";
 
-export type { Account, Project, ProjectDetail, PublishableKey };
+export type { Account, Project, ProjectDesign, ProjectDetail, PublishableKey };
 
 /** A dashboard API failure, with the server's message. */
 export class CloudApiError extends Error {
@@ -37,4 +37,6 @@ export const cloud = {
   rotateSecret: (id: string) => call<{ secret: string }>("POST", `/projects/${id}/secret`, {}).then((r) => r.secret),
   setAnthropicKey: (id: string, key: string) => call<ProjectDetail>("PUT", `/projects/${id}/anthropic-key`, { key }),
   removeAnthropicKey: (id: string) => call<ProjectDetail>("DELETE", `/projects/${id}/anthropic-key`),
+  design: (id: string) => call<ProjectDesign>("GET", `/projects/${id}/design`),
+  saveDesign: (id: string, design: string) => call<ProjectDesign>("PUT", `/projects/${id}/design`, { design }),
 };

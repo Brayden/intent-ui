@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { WorkspaceSchema } from "../../../shared/spec";
+import { CATALOG_VERSION, WorkspaceSchema } from "../../../shared/spec";
 
 /*
  * The showcase workspace: an edge-analytics dashboard for a fictional company, built only from
@@ -71,7 +71,7 @@ const PERIOD = `$n := $route.range = "7d" ? 7 : 14;
 
 const spec: z.input<typeof WorkspaceSchema> = {
   specVersion: 0,
-  catalogVersion: "kumo@2.17",
+  catalogVersion: CATALOG_VERSION,
   pages: {
     overview: {
       id: "overview",

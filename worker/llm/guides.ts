@@ -113,7 +113,8 @@ A page is a freeform layout tree that blocks mount into:
 - { "kind": "slot", "className"?, "grid"? }: where blocks mount (blocks stack in it by "order"). No children.
 - className: see "Styling and brand".
 - Mind the space: check where a slot sits (its parent's grid tracks, e.g. a 16rem side rail) before arranging blocks in it. If the request needs more width (e.g. several cards in one row), move or restructure the slot rather than squeezing it.
-- Custom grids: "grid": { "columns"?: { "base"?, "sm"?, "md"?, "lg"?, "xl"? }, "rows"?: {…} } with track lists like "minmax(0, 2fr) 18rem" (fr, px, rem, %, minmax, repeat, auto, min/max/fit-content).`;
+- Custom grids: "grid": { "columns"?: { "base"?, "sm"?, "md"?, "lg"?, "xl"? }, "rows"?: {…} } with track lists like "minmax(0, 2fr) 18rem" (fr, px, rem, %, minmax, repeat, auto, min/max/fit-content). The node becomes a CSS grid from each breakpoint it sets tracks for (below that, its className's display applies, e.g. "flex flex-col").
+- Say only what the layout makes true. "A right aside" means a column that renders on the right: a grid track (or flex row) the slot sits in. Use semantic tags (aside, nav, header) for what they are.`;
 
 /**
  * "Available tools" section. With `withSchemas`, small catalogs include every input schema; large
@@ -127,7 +128,9 @@ export function toolsSection(tools: ToolInfo[], withSchemas: boolean): string {
       const access = t.readOnly ? "read-only" : "WRITE";
       if (compact) return `- ${t.connection} / ${t.name} (${access}): ${shortDescription(t.description)}`;
       const line = `- ${t.connection} / ${t.name} (${access}): ${t.description}`;
-      return withSchemas ? `${line}\n  input: ${JSON.stringify(t.inputSchema)}` : line;
+      if (!withSchemas) return line;
+      const output = t.outputSchema ? `\n  output: ${JSON.stringify(t.outputSchema)}` : "";
+      return `${line}\n  input: ${JSON.stringify(t.inputSchema)}${output}`;
     })
     .join("\n");
   const howTo = compact

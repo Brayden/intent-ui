@@ -36,6 +36,10 @@ import {
   type Params,
 } from "./routes/workspaces";
 import { getHostPatches, postHostData, postHostEdit, putHostPatches } from "./routes/host";
+import { getCapabilities, openPageSession, pageSocket, userFromTicket } from "./routes/page";
+import { PAGE_SESSION_HEADER } from "../shared/api";
+import { designIssue } from "./llm/design";
+import { brandTokensIssue } from "../shared/theme";
 
 /*
  * The Intent UI server: every API route behind one fetch handler that a Cloudflare Worker mounts
@@ -81,6 +85,25 @@ export type IntentUIHandlerOptions = {
    * optionally the only types new UI may use. Pass the same catalog to the React provider.
    */
   catalog?: CatalogConfig;
+  /**
+   * Which data generated UI may use. "all" (the default): the page's tools, your `tools`, and the
+   * connections each user adds (GitHub, Linear, …) plus the web. "page": only the page's tools
+   * (WebMCP or the provider's `tools`) and your `tools`; user connections, web fetch, web search
+   * and research are off, and their routes refuse (ADR 0020).
+   */
+  connections?: "all" | "page";
+  /**
+   * Your product's design rules, as Markdown (a DESIGN.md): page structure, when to use which
+   * patterns, empty states, voice. The model follows them in everything it builds; items under a
+   * heading marked "(rules)" always apply. Up to 12,000 characters. See ADR 0022.
+   */
+  design?: string;
+  /**
+   * Your brand, by mapping Kumo's tokens to CSS variables your site already defines, e.g.
+   * `{ "--color-kumo-brand": "--acme-purple" }`. Intent UI's UI then uses your values (light and
+   * dark, per customer, as your CSS says). See ADR 0023.
+   */
+  brandTokens?: Record<string, string>;
   /** Include the demo HR data source. Defaults to false. */
   demoData?: boolean;
   /** @internal The standalone app: its single user keeps the storage it has always used. */
@@ -92,10 +115,11 @@ export type IntentUIHandler = (request: Request, env: Bindings, ctx?: Pick<Execu
 
 type Handler = (request: Request, env: Env, params: Params) => Promise<Response> | Response;
 /**
- * A route's model use (`kind`), or that its user comes from the OAuth `state` instead of the
- * session (`fromOAuthState`: the authorization server's redirect carries no session headers).
+ * A route's model use (`kind`), or that its user comes from a signed value instead of the session:
+ * the OAuth `state` (`fromOAuthState`: the authorization server's redirect carries no session
+ * headers), or a page socket's ticket (`fromPageTicket`: a browser can't add headers to a WebSocket).
  */
-type RouteOptions = GenerationKind | "fromOAuthState";
+type RouteOptions = GenerationKind | "fromOAuthState" | "fromPageTicket";
 type Route = [method: string, pattern: string, handler: Handler, options?: RouteOptions];
 
 /** Routing only; handlers live in routes/. The last column marks routes that run the model, or the OAuth callback. */
@@ -120,6 +144,9 @@ const routes: Route[] = [
   ["POST", "/api/intents/materialize", handleMaterialize, "intent"],
   ["POST", "/api/intents/amend", handleAmend, "amend"],
   ["POST", "/api/tools/call", handleToolCall],
+  ["GET", "/api/capabilities", getCapabilities],
+  ["POST", "/api/page/session", openPageSession],
+  ["GET", "/api/page/socket", pageSocket, "fromPageTicket"],
   ["GET", "/api/connections", listConnections],
   ["POST", "/api/connections", addConnection],
   ["GET", "/api/connections/oauth/callback", oauthCallback, "fromOAuthState"],
@@ -159,6 +186,26 @@ function oauthSession(request: Request): Session | null {
   return userId ? { userId } : null;
 }
 
+/**
+ * A page socket's user, from its ticket (routes/page.ts). Browsers send Origin with a WebSocket,
+ * so only the app's own pages (and `allowedOrigins`) can open one.
+ */
+function pageTicketSession(request: Request, allowedOrigins: readonly string[]): Session | null {
+  const origin = request.headers.get("origin");
+  if (origin === null || (origin !== new URL(request.url).origin && !allowedOrigins.includes(origin))) throw new HttpError(403, "Cross-site socket refused");
+  const userId = userFromTicket(new URL(request.url).searchParams.get("ticket") ?? "");
+  return userId ? { userId } : null;
+}
+
+/** Routes the "page" policy turns off: the user's own connections and web research. */
+const OUTSIDE_DATA = /^\/api\/(connections(\/|$)|workspaces\/[^/]+\/sources\/[^/]+\/research$)/;
+
+/** A page session id from the request, if it looks like one (ids are hex; the store checks the rest). */
+const pageSessionOf = (request: Request): string | null => {
+  const value = request.headers.get(PAGE_SESSION_HEADER);
+  return value && /^[0-9a-f]{32}$/.test(value) ? value : null;
+};
+
 /** An abort signal for this request's work: aborted with the request, or by `cancel()`. */
 function requestSignal(request: Request): { signal: AbortSignal; cancel: () => void } {
   const controller = new AbortController();
@@ -177,13 +224,19 @@ export function createIntentUIHandler(options: IntentUIHandlerOptions): IntentUI
   configureCatalog(options.catalog);
   const basePath = (options.basePath ?? DEFAULT_BASE_PATH).replace(/\/+$/, "");
   const allowedOrigins = options.allowedOrigins ?? [];
+  const connectionsPolicy = options.connections ?? "all";
+  const designProblem = options.design ? designIssue(options.design) : null;
+  if (designProblem) throw new Error(`createIntentUIHandler: ${designProblem}`);
+  const brandProblem = options.brandTokens ? brandTokensIssue(options.brandTokens) : null;
+  if (brandProblem) throw new Error(`createIntentUIHandler: brandTokens: ${brandProblem}`);
   return async (request, bindings, ctx) => {
     const url = new URL(request.url);
     if (url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`)) return null;
     const cors = corsOrigin(request, allowedOrigins);
     if (request.method === "OPTIONS") return cors ? preflightResponse(request, cors) : new Response(null, { status: 204 });
     const response = await handle(request, bindings, ctx, `/api${url.pathname.slice(basePath.length)}`);
-    return cors ? withCors(response, cors) : response;
+    // A WebSocket upgrade (101) must be returned as is.
+    return cors && response.status !== 101 ? withCors(response, cors) : response;
   };
 
   async function handle(request: Request, bindings: Bindings, ctx: Pick<ExecutionContext, "waitUntil"> | undefined, pathname: string): Promise<Response> {
@@ -191,10 +244,16 @@ export function createIntentUIHandler(options: IntentUIHandlerOptions): IntentUI
       assertSameSiteRequest(request, allowedOrigins);
       const found = findRoute(request.method, pathname);
       const [, , handler, routeOption] = found?.route ?? [];
-      const session = routeOption === "fromOAuthState" ? oauthSession(request) : await options.session(request, bindings);
+      const session =
+        routeOption === "fromOAuthState"
+          ? oauthSession(request)
+          : routeOption === "fromPageTicket"
+            ? pageTicketSession(request, allowedOrigins)
+            : await options.session(request, bindings);
       if (!session?.userId) throw new HttpError(401, "Sign in to use Intent UI");
       if (!found || !handler) throw new HttpError(404, "Not found");
-      const kind = routeOption === "fromOAuthState" ? undefined : routeOption;
+      if (connectionsPolicy === "page" && OUTSIDE_DATA.test(pathname)) throw new HttpError(403, "This app only uses its own data, so outside connections and web research are off");
+      const kind = routeOption === "fromOAuthState" || routeOption === "fromPageTicket" ? undefined : routeOption;
 
       const generation: GenerationContext | null = kind ? { kind, userId: session.userId, request } : null;
       if (generation && options.beforeGenerate) {
@@ -218,10 +277,15 @@ export function createIntentUIHandler(options: IntentUIHandlerOptions): IntentUI
         allowedOrigins,
         generation,
         reportUsage,
+        connectionsPolicy,
+        pageSession: pageSessionOf(request),
+        design: options.design ?? null,
+        brandTokens: options.brandTokens ?? {},
       };
       // Each request sees the user's live connections, behind the gatekeeper (ADR 0014).
       const run = () => handler(request, env, found.params);
-      return await (pathname.startsWith("/api/connections") ? run() : withRegistry(await loadRegistry(env), run));
+      const bare = pathname.startsWith("/api/connections") || pathname.startsWith("/api/page/") || pathname === "/api/capabilities";
+      return await (bare ? run() : withRegistry(await loadRegistry(env), run));
     } catch (error) {
       return errorResponse(error);
     }

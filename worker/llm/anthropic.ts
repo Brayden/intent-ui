@@ -44,6 +44,11 @@ export const WEB_SEARCH_TOOL: ServerToolDefinition = {
 
 export type MessageRequest = {
   system: string;
+  /**
+   * A system block before `system` that changes less often (the product's design rules), cached on
+   * its own so requests whose `system` differs (other users' tools) still reuse it.
+   */
+  preamble?: string;
   messages: Message[];
   tools?: Array<ToolDefinition | ServerToolDefinition>;
   tool_choice?: { type: "auto" } | { type: "any" } | { type: "tool"; name: string };
@@ -64,18 +69,22 @@ function withBreakpoint(message: Message): Message {
 
 /**
  * Prompt caching (cached input costs about a tenth of fresh input, and is faster). The prefix is
- * tools → system → messages, so three breakpoints cover a whole tool loop:
+ * tools → system → messages, so these breakpoints (at most four) cover a whole tool loop:
+ * - the preamble, when there is one: tool definitions and the product's design rules, the same
+ *   for every user of a product;
  * - the system prompt: tools, guides and catalog, identical across turns and most requests;
  * - the message before the newest model turn: exactly where the previous request's cache ended,
  *   so it's read back even when that turn added many blocks (e.g. web search results);
  * - the newest message: written now, read by the next turn.
  * Breakpoints go on copies; the caller's history is never changed.
  */
-function cacheable(request: MessageRequest): Omit<MessageRequest, "system"> & { system: Array<TextBlock & { cache_control: typeof CACHE }> } {
-  const messages = request.messages.map((message, index, all) =>
+function cacheable(request: MessageRequest): Omit<MessageRequest, "system" | "preamble"> & { system: Array<TextBlock & { cache_control: typeof CACHE }> } {
+  const { preamble, ...rest } = request;
+  const messages = rest.messages.map((message, index, all) =>
     index === all.length - 1 || (all.length >= 3 && index === all.length - 3) ? withBreakpoint(message) : message,
   );
-  return { ...request, system: [{ type: "text", text: request.system, cache_control: CACHE }], messages };
+  const system = [...(preamble ? [preamble] : []), rest.system].map((text) => ({ type: "text" as const, text, cache_control: CACHE }));
+  return { ...rest, system, messages };
 }
 
 /** The older way to ask for fine-grained tool streaming, for APIs that don't know the per-tool field. */

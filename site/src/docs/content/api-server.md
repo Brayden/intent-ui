@@ -21,6 +21,9 @@ path, `null` for everything else.
 | `beforeGenerate` | `(context, env) => void \| Response \| Promise<…>` | Runs before model-backed requests; throw or return a `Response` to refuse. |
 | `onUsage` | `(usage, context, env) => void \| Promise<void>` | Tokens used by each model call. |
 | `catalog` | `CatalogConfig` | Your own component types for the model to use, and `only` the types new UI may use. Same as the provider's. |
+| `connections` | `"all" \| "page"` | `"page"`: only the page's tools and your `tools`; no user connections, web or research. Default `"all"`. |
+| `brandTokens` | `Record<string, string>` | Kumo tokens mapped to your CSS variables, e.g. `{ "--color-kumo-brand": "--acme-purple" }`. See [Your brand](/docs/brand). |
+| `design` | `string` | Your design rules (DESIGN.md) as Markdown, followed in everything generated. See [Design rules](/docs/design-rules). |
 | `demoData` | `boolean` | Include a demo HR data source. Default `false`. |
 
 ## @intent-ui/server/token
@@ -94,7 +97,9 @@ base path):
 | `POST /intents/materialize`, `POST /intents/amend` | Generate an intent's UI (`intent`), change part of a page (`amend`). |
 | `GET, PUT /host/patches`, `POST /host/edit`, `POST /host/data` | Customizations of your pages (`edit`). |
 | `POST /tools/call` | Run a write tool from a user's click. |
-| `/connections/…` | The user's connected services. |
+| `/connections/…` | The user's connected services (refused with `connections: "page"`). |
+| `GET /capabilities` | What the client may offer and the brand: `{ connections: "all" \| "page", brandTokens }`. |
+| `POST /page/session`, `GET /page/socket` | A tab's page tools: a session, then its WebSocket (the `ConnectionsStore` holds it). |
 
 Request bodies are JSON (`content-type: application/json`); errors are `{ error, details? }` with
 a matching status.

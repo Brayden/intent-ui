@@ -4,6 +4,7 @@ import { lintDialogActions, validateBlockTree } from "../../shared/catalog";
 import { applyComposeChanges, ComposeChangesSchema, describeIssues, dryRunRoute, routeDependentBlocks, routeWriteIssues, type RouteValues, type Workspace } from "../../shared/spec";
 import { findTool } from "../connections/registry";
 import { sourceIssues } from "../data/checkSources";
+import { changedSourceIssues } from "../data/dryRun";
 import { computePage } from "../data/views";
 import type { RunOptions } from "../data/sources";
 import type { ToolDefinition, ToolUseBlock } from "../llm/anthropic";
@@ -116,13 +117,13 @@ export async function handleCompose(
     if (unknown.length > 0) return { ok: false, issues: [`source "${source.id}": params ${unknown.join(", ")} aren't route params of this page; add them with "pageParams"`] };
   }
   const { views, results } = await computePage(next, pageId, dry.values, runOptions);
-  const dataIssues: string[] = [];
-  for (const [id, result] of Object.entries(results)) {
-    if (result.status === "error") dataIssues.push(`source "${id}" failed: ${result.error}`);
-  }
+  // Only what this change adds is judged: sources it doesn't touch may fail on their own (ADR 0021).
+  const dataIssues = changedSourceIssues(next, results, new Set(changes.sources.map((source) => source.id)));
   for (const block of changes.newBlocks) {
     const view = views[block.id];
-    if (view?.error) dataIssues.push(`block "${block.id}" view failed: ${view.error}`);
+    // A view can't be checked against an input that didn't load (it's evaluated with null).
+    const inputFailed = Object.values(view?.inputs ?? {}).some((input) => input.status !== "ok");
+    if (view?.error && !inputFailed) dataIssues.push(`block "${block.id}" view failed: ${view.error}`);
   }
   dataIssues.push(...emptyFetchIssues(changes.sources, results));
   if (dataIssues.length > 0) return { ok: false, issues: dataIssues };

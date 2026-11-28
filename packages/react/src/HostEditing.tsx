@@ -61,7 +61,7 @@ const containsProtected = (element: Element) => element.querySelector(`[${PROTEC
  */
 export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: boolean; patches: HostPatch[]; onPatch: (patch: HostPatch, css: string) => void; onRemove: (id: string) => void }) {
   const toasts = useToasts();
-  const { routes, redact } = useIntentUIConfig();
+  const { routes, redact, overlays } = useIntentUIConfig();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [prompt, setPrompt] = useState("");
   const [pending, setPending] = useState(false);
@@ -208,6 +208,6 @@ export function HostEditing({ enabled, patches, onPatch, onRemove }: { enabled: 
         </div>
       </div>
     </>,
-    document.body,
+    overlays?.current ?? document.body,
   );
 }
