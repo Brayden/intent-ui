@@ -21,40 +21,40 @@ const workerSchema = {
 } as const;
 
 export const acmeTools: PageToolDefinition[] = [
-  {
-    name: "list_workers",
-    description: "The account's Workers, with status, requests and errors over the last 24 hours.",
-    inputSchema: { type: "object", properties: { status: { type: "string", enum: ["Healthy", "Degraded"], description: "Only Workers with this status" } } },
-    outputSchema: { type: "object", properties: { workers: { type: "array", items: workerSchema } } },
-    annotations: { readOnlyHint: true },
-    async execute({ status }) {
-      await wait(150); // a real app would fetch("/api/workers")
-      return { workers: WORKERS.filter((worker) => !status || worker.status === status) };
-    },
-  },
-  {
-    name: "get_worker",
-    description: "One Worker by name.",
-    inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
-    outputSchema: workerSchema,
-    annotations: { readOnlyHint: true },
-    async execute({ name }) {
-      await wait(100);
-      const worker = WORKERS.find((candidate) => candidate.name === name);
-      if (!worker) throw new Error(`No Worker named ${String(name)}`);
-      return worker;
-    },
-  },
-  {
-    name: "restart_worker",
-    description: "Restarts a Worker. Its requests fail for a few seconds.",
-    inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
-    annotations: { consequentialHint: true },
-    async execute({ name }) {
-      await wait(300);
-      return { restarted: name };
-    },
-  },
+//   {
+//     name: "list_workers",
+//     description: "The account's Workers, with status, requests and errors over the last 24 hours.",
+//     inputSchema: { type: "object", properties: { status: { type: "string", enum: ["Healthy", "Degraded"], description: "Only Workers with this status" } } },
+//     outputSchema: { type: "object", properties: { workers: { type: "array", items: workerSchema } } },
+//     annotations: { readOnlyHint: true },
+//     async execute({ status }) {
+//       await wait(150); // a real app would fetch("/api/workers")
+//       return { workers: WORKERS.filter((worker) => !status || worker.status === status) };
+//     },
+//   },
+//   {
+//     name: "get_worker",
+//     description: "One Worker by name.",
+//     inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
+//     outputSchema: workerSchema,
+//     annotations: { readOnlyHint: true },
+//     async execute({ name }) {
+//       await wait(100);
+//       const worker = WORKERS.find((candidate) => candidate.name === name);
+//       if (!worker) throw new Error(`No Worker named ${String(name)}`);
+//       return worker;
+//     },
+//   },
+//   {
+//     name: "restart_worker",
+//     description: "Restarts a Worker. Its requests fail for a few seconds.",
+//     inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
+//     annotations: { consequentialHint: true },
+//     async execute({ name }) {
+//       await wait(300);
+//       return { restarted: name };
+//     },
+//   },
 ];
 
 type ModelContext = { registerTool?: (tool: unknown, options?: { signal?: AbortSignal }) => void };

@@ -22,6 +22,10 @@ const MAX_OBSERVATIONS = 8;
 const MAX_DESCRIBES = 4;
 
 /** What a tool handler decided: done (with a value) or issues to send back for repair. */
+/** Sent back when a final call ran past the output limit. */
+export const TRUNCATED_ISSUE =
+  "Your tool call was cut off at the output limit, so none of it was used. Call it again, smaller: fewer nodes (build the main view fully and keep secondary tabs or sections brief), shorter source code (return only the fields the page shows), no repeated or decorative content. The user can ask for more detail afterwards.";
+
 export type LoopOutcome<T> = { ok: true; value: T } | { ok: false; issues: string[] };
 
 type ToolLoopOptions<T> = {
@@ -165,6 +169,14 @@ export async function runToolLoop<T>(env: Env, options: ToolLoopOptions<T>): Pro
       attempts++;
       const known = options.tools.some((tool) => tool.name === call.name);
       const input = call.input as Record<string, unknown> | null;
+      // Cut off at the output limit: the call is incomplete, and writing it again the same way
+      // would be cut off again, so ask for a smaller one.
+      if (known && response.stop_reason === "max_tokens" && call === calls[calls.length - 1]) {
+        lastIssues = [TRUNCATED_ISSUE];
+        options.onStatus?.({ kind: "repairing", attempt: attempts + 1, issues: lastIssues });
+        results.push({ type: "tool_result", tool_use_id: call.id, content: TRUNCATED_ISSUE, is_error: true });
+        continue;
+      }
       if (known && input && typeof input[INVALID_JSON] === "string") {
         lastIssues = ["The tool input was not valid JSON"];
         options.onStatus?.({ kind: "repairing", attempt: attempts + 1, issues: lastIssues });

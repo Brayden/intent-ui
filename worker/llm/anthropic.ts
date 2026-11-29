@@ -57,6 +57,13 @@ export type MessageRequest = {
 
 export type MessageResponse = { content: ContentBlock[]; stop_reason: string; usage: Record<string, number> };
 
+/**
+ * Most output tokens one response may use. A page is one tool call, and a big one (tabs, tables,
+ * a data source's code) runs past 8k tokens; a call cut off at the limit is lost whole. Streamed
+ * responses get more room: a long non-streamed request risks the HTTP timeout.
+ */
+export const OUTPUT_LIMIT = { streamed: 32_000, buffered: 16_000 } as const;
+
 const CACHE = { type: "ephemeral" } as const;
 
 /** A copy of `message` with a cache breakpoint on its last content block. */
@@ -103,7 +110,7 @@ async function post(env: Env, request: MessageRequest, stream: boolean): Promise
         "anthropic-version": API_VERSION,
         ...(beta ? { "anthropic-beta": beta } : {}),
       },
-      body: JSON.stringify({ model: modelOf(env), max_tokens: 8192, ...cacheable(body), ...(stream ? { stream: true } : {}) }),
+      body: JSON.stringify({ model: modelOf(env), max_tokens: stream ? OUTPUT_LIMIT.streamed : OUTPUT_LIMIT.buffered, ...cacheable(body), ...(stream ? { stream: true } : {}) }),
       // Stop paying for output nobody will read when the client goes away.
       signal: env.signal,
     });
@@ -147,6 +154,7 @@ export async function streamMessage(env: Env, request: MessageRequest, onToolInp
   if (!response.body) throw new HttpError(502, "Model stream had no body");
   const blocks: Array<Record<string, unknown>> = [];
   const json: string[] = [];
+  const stopped = new Set<number>();
   let stopReason = "end_turn";
   const usage: Record<string, number> = {};
 
@@ -174,6 +182,7 @@ export async function streamMessage(env: Env, request: MessageRequest, onToolInp
       }
       case "content_block_stop": {
         const block = blocks[event.index];
+        stopped.add(event.index);
         // Tool inputs arrive as JSON text; an empty one means no arguments.
         if (block && (block.type === "tool_use" || block.type === "server_tool_use")) {
           const text = json[event.index] ?? "";
@@ -217,6 +226,11 @@ export async function streamMessage(env: Env, request: MessageRequest, onToolInp
     }
     if (done) break;
   }
+  // A response cut off mid-call (max_tokens) may not close the block: keep what was written, so
+  // the loop sees an incomplete call rather than the empty input the block started with.
+  blocks.forEach((block, index) => {
+    if (block?.type === "tool_use" && !stopped.has(index) && json[index]?.trim()) block.input = { [INVALID_JSON]: json[index] };
+  });
   const body: MessageResponse = { content: blocks.filter(Boolean) as ContentBlock[], stop_reason: stopReason, usage };
   recordUsage(env, usage);
   return body;

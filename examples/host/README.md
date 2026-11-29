@@ -54,3 +54,39 @@ The publishable key goes in `.env.local`, not `.dev.vars`: `.dev.vars` holds a W
 and the key is used by the browser (it's meant to be public, and only works from allowed origins).
 
 OAuth connections return to the page you started from on either setup.
+
+## Cloudflare's API as Acme's own tools
+
+Acme exposes its own data to Intent UI as page tools (`src/tools.ts`, ADR 0020). It can also
+expose all of the Cloudflare API, through Cloudflare's API MCP server (code mode), the way a real
+cloud dashboard would: Acme's server holds the Cloudflare tokens and calls Cloudflare; the page
+offers the tools and runs them by calling Acme's server. Tokens never reach the browser, and it
+works with "Only use this site's own tools" on.
+
+1. Create a **read-only** API token: dash.cloudflare.com → My Profile → API Tokens → Create Token →
+   "Read all resources" (scoped to your account). It's what keeps page data read-only.
+2. Optionally create a second token that can change things, for actions you click (for example
+   Workers Scripts: Edit, Cache Purge).
+3. Add them to `examples/host/.env.local`, then restart `npm run dev` in `examples/host`:
+
+   ```sh
+   CLOUDFLARE_API_TOKEN=…        # read-only
+   CLOUDFLARE_WRITE_TOKEN=…      # optional
+   CLOUDFLARE_ACCOUNT_ID=…       # optional, helps the model build API paths
+   ```
+
+Intent UI settings → "This site" then lists:
+
+| Tool | Token | Used for |
+|---|---|---|
+| `cloudflare_search` | read | Finding API endpoints in Cloudflare's OpenAPI spec |
+| `cloudflare_docs` | read | Cloudflare's docs (if the server offers it) |
+| `cloudflare_query` | read | Page data: code run against the API, read-only |
+| `cloudflare_execute` | write | Actions, only from a click, confirmed first (only with a write token) |
+
+Try: "a table of my Workers with when each was last deployed", "my zones with their plan", or
+"add a Purge cache button to each zone" (with a write token).
+
+How it's built: `cloudflare/bridge.ts` maps Cloudflare's tools to Acme's (reads with the read token,
+`execute` split into a read and a write tool), `cloudflare/vitePlugin.ts` serves them from the dev
+server (`/acme-api/cloudflare/*`), and `src/cloudflare.ts` turns them into page tools.

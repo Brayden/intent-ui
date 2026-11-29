@@ -2,7 +2,7 @@ import { Button } from "@cloudflare/kumo/components/button";
 import { Switch } from "@cloudflare/kumo/components/switch";
 import { LayerDialog } from "@cloudflare/kumo/components/layer-dialog";
 import { GearSix, MagicWand, Plus, Trash } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { deleteGeneratedPage, GeneratedPage, IntentUIProvider, useIntentUI } from "../../../packages/react/src";
 import { BillingPage } from "./pages/BillingPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -10,14 +10,18 @@ import { WorkersPage } from "./pages/WorkersPage";
 import { go, link, usePathname } from "./router";
 import { bindings } from "./bindings";
 import { intentUIConnection, intentUIMode } from "./intentUI";
+import { useCloudflareTools } from "./cloudflare";
 import { acmeTools } from "./tools";
 import { nextViewTitle, useViews, type View } from "./views";
 
 export function App() {
+  // Acme's own tools, plus Cloudflare's API through Acme's server when a token is set (cloudflare.ts).
+  const cloudflare = useCloudflareTools();
+  const tools = useMemo(() => [...acmeTools, ...cloudflare], [cloudflare]);
   return (
     // ⌘⇧K instead of ⌘K, as a host with its own ⌘K menu (like a cloud dashboard) would choose.
     // `tools`: this app's own data and actions, run in the browser (see tools.ts).
-    <IntentUIProvider {...intentUIConnection} components={bindings} shortcut="mod+shift+k" tools={acmeTools}>
+    <IntentUIProvider {...intentUIConnection} components={bindings} shortcut="mod+shift+k" tools={tools}>
       <Shell />
     </IntentUIProvider>
   );

@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import intentUI from "../../packages/build-plugin/src/vite";
+import { cloudflareTools } from "./cloudflare/vitePlugin";
 
 /*
  * A stand-in for an existing product (think a cloud dashboard) that adopts Intent UI through the
@@ -9,7 +10,8 @@ import intentUI from "../../packages/build-plugin/src/vite";
  * /api is proxied there.
  */
 export default defineConfig({
-  plugins: [intentUI(), react(), tailwindcss()],
+  // cloudflareTools: the site's server side for its Cloudflare tools (cloudflare/), local only.
+  plugins: [intentUI(), react(), tailwindcss(), cloudflareTools()],
   server: {
     port: 5174,
     proxy: {

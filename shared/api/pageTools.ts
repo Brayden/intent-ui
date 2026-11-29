@@ -15,6 +15,13 @@ export const PAGE_CALL_TIMEOUT_MS = 30_000;
 /** Largest result the browser sends back (the socket's message limit is 1 MiB). */
 export const PAGE_RESULT_LIMIT = 900_000;
 
+/**
+ * Longest page tool description, in characters. Generous: real MCP servers (Cloudflare's code
+ * mode tools) document their whole API in one description. A longer one fails the schema, and the
+ * tool is skipped.
+ */
+export const PAGE_TOOL_DESCRIPTION_LIMIT = 16_000;
+
 /** Names that read without changing anything, for tools without annotations (ADR 0014). */
 export const READ_NAME = /^(get|list|search|read|fetch|find|query|describe|show|view|lookup|count|check)[_-]/i;
 
@@ -31,7 +38,7 @@ const AnnotationsSchema = z
 /** One page tool as the server sees it: no `execute`, which stays in the browser. */
 export const PageToolSchema = z.object({
   name: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/, "tool names are letters, digits and _ . : -"),
-  description: z.string().max(4000).default(""),
+  description: z.string().max(PAGE_TOOL_DESCRIPTION_LIMIT).default(""),
   inputSchema: z.record(z.string(), z.unknown()).default({ type: "object" }),
   outputSchema: z.record(z.string(), z.unknown()).optional(),
   annotations: AnnotationsSchema.optional(),

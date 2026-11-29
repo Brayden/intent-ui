@@ -12,7 +12,7 @@
     "preview": "npm run build && vite preview",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc -b",
-    "test": "bun test packages worker site/worker",
+    "test": "bun test packages worker site/worker examples",
     "cf-typegen": "wrangler types",
     "spec:schemas": "tsx scripts/spec/schemas.ts",
     "spec:conformance": "tsx scripts/spec/conformance.ts",
