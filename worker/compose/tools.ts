@@ -1,10 +1,12 @@
 import { z } from "zod";
 import type { ComposeResponse, ToolInfo } from "../../shared/api";
 import { lintDialogActions, validateBlockTree } from "../../shared/catalog";
-import { applyComposeChanges, ComposeChangesSchema, describeIssues, dryRunRoute, routeDependentBlocks, routeWriteIssues, type RouteValues, type Workspace } from "../../shared/spec";
+import { appParams, applyComposeChanges, ComposeChangesSchema, withAppParams, type ComposeBlock, describeIssues, dryRunRoute, routeDependentBlocks, routeWriteIssues, type RouteValues, type Workspace } from "../../shared/spec";
 import { findTool } from "../connections/registry";
 import { sourceIssues } from "../data/checkSources";
+import { changedSourceIssues } from "../data/dryRun";
 import { computePage } from "../data/views";
+import type { RunOptions } from "../data/sources";
 import type { ToolDefinition, ToolUseBlock } from "../llm/anthropic";
 import type { LoopOutcome } from "../llm/toolLoop";
 import { validateActions } from "../intents/validateActions";
@@ -78,27 +80,35 @@ export async function handleCompose(
   styles: StyleEngine,
   log: ResearchLog,
   route: RouteValues = {},
+  runOptions: RunOptions = {},
 ): Promise<LoopOutcome<ComposeResponse>> {
   const parsed = ComposeInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, issues: describeIssues(parsed.error.issues) };
   const { summary, ...changes } = parsed.data;
+  const shellBlocks = changes.shell?.newBlocks ?? [];
 
   const applied = applyComposeChanges(workspace, pageId, changes);
   const next = applied.workspace;
   const issues = [...applied.issues, ...sourceIssues(next), ...webSourceIssues(changes.sources, log)];
-  const pageParams = Object.keys(next.pages[pageId]?.params ?? {});
-  for (const block of changes.newBlocks) {
-    issues.push(...[...validateBlockTree(block), ...lintDialogActions(block), ...validateActions(block, tools), ...routeWriteIssues(block, pageParams)].map((i) => `block "${block.id}": ${i}`));
-  }
+  // Pages and the shell can both write app-wide params (ADR 0025).
+  const pageParams = Object.keys(withAppParams(next, next.pages[pageId])?.params ?? {});
+  const shellParams = Object.keys(appParams(next));
+  const blockIssues = (block: ComposeBlock, params: string[]) =>
+    [...validateBlockTree(block, { generated: true }), ...lintDialogActions(block), ...validateActions(block, tools), ...routeWriteIssues(block, params)].map((i) => `block "${block.id}": ${i}`);
+  for (const block of changes.newBlocks) issues.push(...blockIssues(block, pageParams));
+  // The shell has no route params of its own (ADR 0024).
+  for (const block of shellBlocks) issues.push(...blockIssues(block, shellParams).map((i) => `shell: ${i}`));
   if (issues.length > 0) return { ok: false, issues };
 
   const page = next.pages[pageId];
-  const usage = collectClasses([...(page ? [page.layout] : []), ...changes.newBlocks]);
+  const shell = changes.shell && next.shell ? next.pages[next.shell] : undefined;
+  const others = changes.otherPages.flatMap((other) => (next.pages[other.pageId] ? [next.pages[other.pageId]!.layout] : []));
+  const usage = collectClasses([...(page ? [page.layout] : []), ...(shell ? [shell.layout] : []), ...others, ...changes.newBlocks, ...shellBlocks]);
   const brand = await styleIssues(styles, usage);
   if (brand.length > 0) return { ok: false, issues: brand };
 
   // Pages with params dry-run with the current values, else each param's example (ADR 0012).
-  const dry = page ? dryRunRoute(page, route) : { values: route, missing: [] };
+  const dry = page ? dryRunRoute(withAppParams(next, page), route) : { values: route, missing: [] };
   if (dry.missing.length > 0) return { ok: false, issues: dry.missing.map((name) => `param "${name}" needs an "example" value to dry-run the page with`) };
   if (page && Object.keys(page.params).length > 0 && routeDependentBlocks(next, pageId).length === 0) {
     return {
@@ -110,17 +120,17 @@ export async function handleCompose(
   }
   for (const source of changes.sources) {
     if (source.kind !== "research") continue;
-    const unknown = source.params.filter((name) => !page?.params[name]);
+    const unknown = source.params.filter((name) => !withAppParams(next, page)?.params[name]);
     if (unknown.length > 0) return { ok: false, issues: [`source "${source.id}": params ${unknown.join(", ")} aren't route params of this page; add them with "pageParams"`] };
   }
-  const { views, results } = await computePage(next, pageId, dry.values);
-  const dataIssues: string[] = [];
-  for (const [id, result] of Object.entries(results)) {
-    if (result.status === "error") dataIssues.push(`source "${id}" failed: ${result.error}`);
-  }
-  for (const block of changes.newBlocks) {
+  const { views, results } = await computePage(next, pageId, dry.values, runOptions);
+  // Only what this change adds is judged: sources it doesn't touch may fail on their own (ADR 0021).
+  const dataIssues = changedSourceIssues(next, results, new Set(changes.sources.map((source) => source.id)));
+  for (const block of [...changes.newBlocks, ...shellBlocks]) {
     const view = views[block.id];
-    if (view?.error) dataIssues.push(`block "${block.id}" view failed: ${view.error}`);
+    // A view can't be checked against an input that didn't load (it's evaluated with null).
+    const inputFailed = Object.values(view?.inputs ?? {}).some((input) => input.status !== "ok");
+    if (view?.error && !inputFailed) dataIssues.push(`block "${block.id}" view failed: ${view.error}`);
   }
   dataIssues.push(...emptyFetchIssues(changes.sources, results));
   if (dataIssues.length > 0) return { ok: false, issues: dataIssues };

@@ -1,0 +1,90 @@
+{
+  "name": "validate-10-shell",
+  "level": "L1",
+  "rule": "\u00a712.6 an app shell with one outlet is accepted",
+  "kind": "validate",
+  "document": {
+    "iap": "0.1",
+    "version": 1,
+    "spec": {
+      "specVersion": 0,
+      "catalogVersion": "kumo@2.19",
+      "pages": {
+        "home": {
+          "id": "home",
+          "title": "Home",
+          "layout": {
+            "root": "main",
+            "nodes": {
+              "main": {
+                "kind": "slot"
+              }
+            }
+          }
+        },
+        "shell": {
+          "id": "shell",
+          "title": "App shell",
+          "layout": {
+            "root": "app",
+            "nodes": {
+              "app": {
+                "kind": "html",
+                "tag": "div",
+                "children": [
+                  "nav",
+                  "outlet"
+                ]
+              },
+              "nav": {
+                "kind": "slot"
+              },
+              "outlet": {
+                "kind": "outlet"
+              }
+            }
+          }
+        }
+      },
+      "blocks": {
+        "b": {
+          "id": "b",
+          "page": "home",
+          "slot": "main",
+          "order": 0,
+          "inputs": {
+            "l": "l"
+          },
+          "view": {
+            "expr": "{ \"x\": $count($l) }",
+            "schema": {}
+          },
+          "root": "t",
+          "nodes": {
+            "t": {
+              "type": "Text",
+              "props": {
+                "text": {
+                  "path": "/x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "sources": {
+        "l": {
+          "kind": "local",
+          "id": "l",
+          "data": []
+        }
+      },
+      "shell": "shell"
+    },
+    "templates": [],
+    "aliases": {}
+  },
+  "expect": {
+    "valid": true
+  }
+}

@@ -9,7 +9,8 @@ The user clicked a control whose intent opens a new page (e.g. "Go to this artis
 - Everything item-specific reads the route: source args as { "expr": "$route.artist" } (or built from it, e.g. "'https://…?q=' & $encodeUrlComponent($route.artist)"), normalize and view expressions via $route.<name>. Never hardcode the clicked item's values: they're only the dry run.
 - Data that's the same for every item can be any source. Item-specific data must vary with $route: see "Dynamic pages" (a verified public JSON API via web/fetch, else a parameterized research source). A plain research source is a fixed snapshot and would show the clicked item for every item.
 - The layout is static HTML (no data), so the page's heading and anything showing route values goes in blocks; use the layout for structure.
-- Start with a way back: a small ghost Button "← <previous page title>" with { "name": "navigate", "params": { "page": "<the page it came from>" } } at the top.
+- Opened from the app shell's navigation (no clicked item): it's a top-level section of the app, so no params and no way back (the shell's navigation is always there). Don't repeat the shell's navigation or header on the page.
+- Otherwise, start with a way back: a small ghost Button "← <previous page title>" with { "name": "navigate", "params": { "page": "<the page it came from>" } } at the top.
 - Make it a real destination (header, key facts, related lists), on brand, not a modal's worth of content.`;
 
 export function pageSystemPrompt(tools: ToolInfo[]): string {

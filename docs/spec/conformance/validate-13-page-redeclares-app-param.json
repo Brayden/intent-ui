@@ -1,0 +1,148 @@
+{
+  "name": "validate-13-page-redeclares-app-param",
+  "level": "L1",
+  "rule": "\u00a712.6 pages don't redeclare app-wide params",
+  "kind": "validate",
+  "document": {
+    "iap": "0.1",
+    "version": 1,
+    "spec": {
+      "specVersion": 0,
+      "catalogVersion": "kumo@2.19",
+      "shell": "shell",
+      "pages": {
+        "home": {
+          "id": "home",
+          "title": "Home",
+          "layout": {
+            "root": "main",
+            "nodes": {
+              "main": {
+                "kind": "slot"
+              }
+            }
+          },
+          "params": {
+            "account": {
+              "description": "Account",
+              "optional": true
+            }
+          }
+        },
+        "shell": {
+          "id": "shell",
+          "title": "App shell",
+          "params": {
+            "account": {
+              "description": "Account",
+              "optional": true
+            }
+          },
+          "layout": {
+            "root": "app",
+            "nodes": {
+              "app": {
+                "kind": "html",
+                "tag": "div",
+                "children": [
+                  "top",
+                  "outlet"
+                ]
+              },
+              "top": {
+                "kind": "slot"
+              },
+              "outlet": {
+                "kind": "outlet"
+              }
+            }
+          }
+        }
+      },
+      "blocks": {
+        "switch": {
+          "id": "switch",
+          "page": "shell",
+          "slot": "top",
+          "order": 0,
+          "inputs": {
+            "accounts": "accounts"
+          },
+          "view": {
+            "expr": "{ \"accounts\": $accounts }",
+            "schema": {}
+          },
+          "root": "pick",
+          "nodes": {
+            "pick": {
+              "type": "Select",
+              "props": {
+                "options": {
+                  "path": "/accounts"
+                },
+                "bind": "/route/account"
+              }
+            }
+          }
+        },
+        "list": {
+          "id": "list",
+          "page": "home",
+          "slot": "main",
+          "order": 0,
+          "inputs": {
+            "workers": "workers"
+          },
+          "view": {
+            "expr": "{ \"count\": $count($workers) }",
+            "schema": {}
+          },
+          "root": "t",
+          "nodes": {
+            "t": {
+              "type": "Text",
+              "props": {
+                "text": {
+                  "path": "/count"
+                },
+                "prefix": "Workers: "
+              }
+            }
+          }
+        }
+      },
+      "sources": {
+        "accounts": {
+          "kind": "tool",
+          "id": "accounts",
+          "connection": "cf",
+          "tool": "list_accounts",
+          "args": {},
+          "normalize": "$",
+          "schema": {}
+        },
+        "workers": {
+          "kind": "tool",
+          "id": "workers",
+          "connection": "cf",
+          "tool": "list_workers",
+          "args": {
+            "account": {
+              "expr": "$route.account"
+            }
+          },
+          "normalize": "$",
+          "schema": {}
+        }
+      }
+    },
+    "templates": [],
+    "aliases": {}
+  },
+  "expect": {
+    "valid": false,
+    "issues": [
+      "already app-wide"
+    ]
+  }
+}

@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { PRESETS, type ConnectionSummary, type ToolInfo } from "../../shared/api";
+import { PAGE_CONNECTION, PRESETS, type ConnectionSummary, type ToolInfo } from "../../shared/api";
 import type { Env } from "../env";
 import { HttpError } from "../lib/http";
 import { acmeHr } from "./mock/acmeHr";
 import { governTool } from "./policy";
+import { pageConnection } from "./page";
 import { callConnectionTool, effectiveAccess, listStored, logActivity, type StoredConnection } from "./service";
 import type { Connection } from "./types";
 import { web } from "./web/web";
@@ -19,6 +20,12 @@ type Registry = { connections: Connection[] };
 /** Demo data, so the example workspace works without accounts. */
 const DEMO: Connection[] = [acmeHr];
 const BUILTINS: Connection[] = [web, ...DEMO];
+
+/**
+ * Built-ins for this request: the web, demo data (standalone app only), and the host's own tools.
+ * With `connections: "page"` only the host's tools: no web (ADR 0020).
+ */
+const builtins = (env: Env): Connection[] => (env.connectionsPolicy === "page" ? env.hostTools : [web, ...(env.demoData ? DEMO : []), ...env.hostTools]);
 
 const requestRegistry = new AsyncLocalStorage<Registry>();
 const current = (): Registry => requestRegistry.getStore() ?? { connections: BUILTINS };
@@ -48,12 +55,15 @@ function governed(env: Env, stored: StoredConnection): Connection {
   };
 }
 
-/** Loads this user's connections for a request. */
+/**
+ * Loads this request's connections: built-ins, the user's connected services (unless the host
+ * allows only its own tools), and the page's tools when the request comes from a tab that has them.
+ */
 export async function loadRegistry(env: Env): Promise<Registry> {
-  const stored = await listStored(env);
+  const [stored, page] = await Promise.all([env.connectionsPolicy === "page" ? [] : listStored(env), pageConnection(env)]);
   const real = stored.filter((connection) => connection.status === "connected").map((connection) => governed(env, connection));
-  const realIds = new Set(real.map((connection) => connection.id));
-  return { connections: [...BUILTINS.filter((connection) => !realIds.has(connection.id)), ...real] };
+  const realIds = new Set([...real.map((connection) => connection.id), PAGE_CONNECTION]);
+  return { connections: [...builtins(env).filter((connection) => !realIds.has(connection.id)), ...real, ...(page ? [page] : [])] };
 }
 
 /** Runs `work` with `registry` as the request's connections. */
@@ -88,9 +98,9 @@ export function findTool(connectionId: string, toolName: string): { connection: 
 }
 
 /** Built-in connections as the connections page shows them; demo ones note what replaced them. */
-export function builtinSummaries(stored: StoredConnection[]): ConnectionSummary[] {
+export function builtinSummaries(env: Env, stored: StoredConnection[]): ConnectionSummary[] {
   const connected = new Set(stored.filter((connection) => connection.status === "connected").map((connection) => connection.id));
-  return BUILTINS.map((connection) => ({
+  return builtins(env).map((connection) => ({
     id: connection.id,
     name: connection.name,
     url: "",

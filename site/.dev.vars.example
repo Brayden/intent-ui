@@ -1,0 +1,5 @@
+# Copy to .dev.vars and fill in. Production: `npx wrangler secret put PROJECT_SECRETS_KEY`.
+# Encrypts each project's Anthropic API key at rest. Any long random string, e.g. `openssl rand -base64 32`.
+# Keep it stable: changing it makes saved project keys unreadable (projects would re-enter theirs).
+PROJECT_SECRETS_KEY=
+# There's no ANTHROPIC_API_KEY here: every project brings its own, in the dashboard.

@@ -1,5 +1,8 @@
 /* Kumo setup — order matters: @source, then Kumo styles, then Tailwind. */
 @source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+/* The docs render the app's catalog components live (repo-root src/ and shared/). */
+@source "../../src";
+@source "../../shared";
 @import "@cloudflare/kumo/styles/tailwind";
 @import "tailwindcss";
 

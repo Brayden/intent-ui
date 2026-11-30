@@ -57,6 +57,9 @@
             "$ref": "#/$defs/Page"
           }
         },
+        "shell": {
+          "type": "string"
+        },
         "blocks": {
           "type": "object",
           "propertyNames": {
@@ -158,6 +161,24 @@
         },
         {
           "$ref": "#/$defs/SlotNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "outlet"
+            },
+            "className": {
+              "type": "string"
+            },
+            "grid": {
+              "$ref": "#/$defs/GridTemplate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
         }
       ]
     },
@@ -929,7 +950,7 @@
       ]
     }
   },
-  "$id": "https://intent-ui.dev/spec/0.1/document.schema.json",
+  "$id": "https://intent-ui.com/spec/0.1/document.schema.json",
   "title": "IAP document",
   "description": "A persisted Intents and Persistence document (RFC 0003 §3)."
 }

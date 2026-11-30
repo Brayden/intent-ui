@@ -12,8 +12,15 @@ export class HttpError extends Error {
   }
 }
 
-/** Parses and validates a JSON request body, or throws a 400. */
+/**
+ * Parses and validates a JSON request body, or throws a 400. The body must be sent as
+ * `application/json`: browsers can't send that type cross-site without a CORS preflight, so it
+ * also keeps HTML forms on other sites from posting here (CSRF).
+ */
 export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    throw new HttpError(415, "Request body must be sent as application/json");
+  }
   const body: unknown = await request.json().catch(() => {
     throw new HttpError(400, "Request body must be JSON");
   });

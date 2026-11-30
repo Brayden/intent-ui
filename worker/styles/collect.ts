@@ -12,7 +12,7 @@ export function collectClasses(trees: Array<BlockTree | LayoutTree>): ClassUsage
   const usage: ClassUsage = new Map();
   for (const tree of trees) {
     for (const [id, node] of Object.entries(tree.nodes)) {
-      const className = "kind" in node && (node.kind === "slot" || isHtmlNode(node)) ? node.className : undefined;
+      const className = "kind" in node && (node.kind === "slot" || node.kind === "outlet" || isHtmlNode(node)) ? node.className : undefined;
       const classes = split(className);
       if (classes.length > 0) usage.set(id, classes);
     }

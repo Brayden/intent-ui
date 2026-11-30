@@ -1,0 +1,3191 @@
+{
+  "$schema": "https://intent-ui.com/spec/0.1/catalog.schema.json",
+  "id": "kumo",
+  "version": "2.19",
+  "components": {
+    "ActionMenu": {
+      "description": "A dropdown menu (Kumo DropdownMenu): a '⋯' button, or a labelled button with `trigger: button`. Children must be MenuItem nodes, each with an action (often a deferred `intent`). Inside a ButtonGroup after a Button it's a split button's caret: set `variant` to the Button's.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "trigger": {
+            "default": "dots",
+            "type": "string",
+            "enum": [
+              "dots",
+              "button"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "ghost",
+              "outline",
+              "destructive",
+              "secondary-destructive"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": [
+        "MenuItem"
+      ]
+    },
+    "Autocomplete": {
+      "description": "Free text with suggestions from `options` (any text is allowed, unlike Combobox). Good for search boxes over known values.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "options": {},
+          "labelField": {
+            "type": "string"
+          },
+          "valueField": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "Badge": {
+      "description": "Small status label. Semantic `variant`s (success, warning, error, info, neutral) for statuses; colours (blue, green, orange, purple, teal, red) for categories; `beta` for experimental. For a bound status, `variantMap` picks the variant from the value (e.g. { \"Healthy\": \"success\", \"Failing\": \"error\" }). `appearance: dot` for dense lists.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": {},
+          "variant": {
+            "default": "neutral",
+            "type": "string",
+            "enum": [
+              "neutral",
+              "success",
+              "warning",
+              "error",
+              "info",
+              "outline",
+              "primary",
+              "secondary",
+              "beta",
+              "red",
+              "orange",
+              "green",
+              "teal",
+              "blue",
+              "purple"
+            ]
+          },
+          "variantMap": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "neutral",
+                "success",
+                "warning",
+                "error",
+                "info",
+                "outline",
+                "primary",
+                "secondary",
+                "beta",
+                "red",
+                "orange",
+                "green",
+                "teal",
+                "blue",
+                "purple"
+              ]
+            }
+          },
+          "appearance": {
+            "default": "filled",
+            "type": "string",
+            "enum": [
+              "filled",
+              "dot"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          }
+        }
+      },
+      "children": "none"
+    },
+    "Banner": {
+      "description": "A page or block level message: info (`default`), warning (`alert`), problem (`error`) or quiet (`secondary`). Children (Buttons) render as its actions.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {},
+          "description": {},
+          "variant": {
+            "default": "default",
+            "type": "string",
+            "enum": [
+              "default",
+              "alert",
+              "error",
+              "secondary"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          }
+        }
+      },
+      "children": "any"
+    },
+    "BlockSources": {
+      "description": "This block's data-source badges, identical to the ones in the block header. Place them anywhere; hide the header ones with a frame patch (sources: false).",
+      "props": {
+        "type": "object",
+        "properties": {}
+      },
+      "children": "none"
+    },
+    "BlockUpdated": {
+      "description": "This block's freshness label (\"Updated 3 minutes ago\", or a refreshing indicator while data reloads), identical to the one in the block header. Place it anywhere, e.g. in the toolbar; hide the header one with a frame patch (freshness: false).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "default": "Updated ",
+            "type": "string"
+          },
+          "size": {
+            "default": "xs",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm"
+            ]
+          }
+        }
+      },
+      "children": "none"
+    },
+    "Breadcrumbs": {
+      "description": "Where the page sits, e.g. Workers › api-gateway › Settings. Children are Crumb nodes; the last is the current page.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "sm",
+              "base"
+            ]
+          }
+        }
+      },
+      "children": [
+        "Crumb"
+      ]
+    },
+    "Button": {
+      "description": "A button that fires the node's `action` (e.g. `refresh`, `close`, `intent`), or opens `href`. One `primary` per area; `destructive` for irreversible actions; `ghost` in toolbars and rows. Add an `icon`; `iconOnly` for compact toolbars.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "variant": {
+            "default": "secondary",
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "ghost",
+              "outline",
+              "destructive",
+              "secondary-destructive"
+            ]
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "iconOnly": {
+            "default": false,
+            "type": "boolean"
+          },
+          "href": {
+            "type": "string",
+            "pattern": "^(https:|mailto:)"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": "none",
+      "action": "fired on click."
+    },
+    "ButtonGroup": {
+      "description": "Buttons joined into one control: a split button (the main action, then an ActionMenu of related ones; give both the same variant), Deploy | Rollback, or view switches.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": [
+        "Button",
+        "ActionMenu"
+      ]
+    },
+    "CategoryChart": {
+      "description": "Compare values across categories: bars (several series side by side or `stacked`), `horizontal` bars for long names or rankings, or a `donut` for parts of a whole (2–6 parts). Sort rows in the view.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "rows": {},
+          "categoryField": {
+            "type": "string"
+          },
+          "series": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "color": {
+                  "default": "auto",
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "blue",
+                    "violet",
+                    "green",
+                    "orange",
+                    "pink",
+                    "teal",
+                    "neutral",
+                    "attention",
+                    "warning",
+                    "success"
+                  ]
+                }
+              },
+              "required": [
+                "field"
+              ]
+            }
+          },
+          "type": {
+            "default": "bar",
+            "type": "string",
+            "enum": [
+              "bar",
+              "stacked",
+              "horizontal",
+              "donut"
+            ]
+          },
+          "format": {
+            "default": "compact",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "height": {
+            "default": 280,
+            "type": "number",
+            "minimum": 120,
+            "maximum": 600
+          },
+          "requires": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rows",
+          "categoryField",
+          "series"
+        ]
+      },
+      "children": "none"
+    },
+    "Chart": {
+      "description": "Escape hatch: any ECharts chart from an `options` object (scatter, heatmap, gauge…). Prefer TimeseriesChart, CategoryChart or SankeyChart, which follow Kumo's design; values inside `options` may be bound with paths.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "height": {
+            "default": 300,
+            "type": "number",
+            "minimum": 120,
+            "maximum": 700
+          }
+        },
+        "required": [
+          "options"
+        ]
+      },
+      "children": "none"
+    },
+    "Checkbox": {
+      "description": "A checkbox bound two-way to UI state at `bind` (/ui/...). Pair with `visible` conditions on other nodes to show/hide them. Use `invert` for 'show X' checkboxes bound to a 'hidden' flag. With `value`, it toggles that value's membership in a list at `bind` (per-item checkboxes).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/ui\\/"
+          },
+          "invert": {
+            "default": false,
+            "type": "boolean"
+          },
+          "value": {}
+        },
+        "required": [
+          "label",
+          "bind"
+        ]
+      },
+      "children": "none"
+    },
+    "ClipboardText": {
+      "description": "A value in a field with a copy button, e.g. an account ID, endpoint or token (with `masked`).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": {},
+          "copyValue": {},
+          "masked": {
+            "default": false,
+            "type": "boolean"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "sm",
+              "base",
+              "lg"
+            ]
+          }
+        }
+      },
+      "children": "none"
+    },
+    "CloudflareLogo": {
+      "description": "The Cloudflare logo (full or glyph). Only for Cloudflare-branded pages.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "default": "full",
+            "type": "string",
+            "enum": [
+              "full",
+              "glyph"
+            ]
+          },
+          "height": {
+            "default": 24,
+            "type": "number",
+            "minimum": 8,
+            "maximum": 96
+          }
+        }
+      },
+      "children": "none"
+    },
+    "Code": {
+      "description": "Code or a command, inline or as a block with a copy button. Bind `code` to show a record as JSON.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "code": {},
+          "lang": {
+            "type": "string",
+            "enum": [
+              "ts",
+              "tsx",
+              "jsonc",
+              "bash",
+              "css"
+            ]
+          },
+          "block": {
+            "default": true,
+            "type": "boolean"
+          }
+        }
+      },
+      "children": "none"
+    },
+    "Collapsible": {
+      "description": "A section that opens and closes under its title, e.g. advanced settings or FAQ entries. Children are its content.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {},
+          "defaultOpen": {
+            "default": false,
+            "type": "boolean"
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/ui\\/"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "children": "any"
+    },
+    "Combobox": {
+      "description": "A searchable dropdown for long option lists, single or `multiple` (chips). Options are often bound to data, e.g. every Worker's name.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "options": {},
+          "labelField": {
+            "type": "string"
+          },
+          "valueField": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "multiple": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "Crumb": {
+      "description": "One step in Breadcrumbs. Give it an `action` (e.g. `navigate`) or `href`; the last Crumb is the current page and needs neither.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {},
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "href": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": "none",
+      "parent": "Breadcrumbs",
+      "action": "fired on click."
+    },
+    "DataColumn": {
+      "description": "A DataTable column. Show `field` (optionally with a `subField` second line) with a `format`, or add child nodes as a cell template using `$item/...` paths.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "default": "",
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "subField": {
+            "type": "string"
+          },
+          "format": {
+            "default": "text",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "linkField": {
+            "type": "string"
+          },
+          "align": {
+            "default": "left",
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ]
+          },
+          "requires": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "children": "any",
+      "parent": "DataTable"
+    },
+    "DataTable": {
+      "description": "Table over an array in the view model. Children must be DataColumn nodes. Bind `rows` with a path and set `rowKey` to the item key. For selectable rows set `selectionBind` (e.g. \"/ui/selected\"); the selected keys are then available at that path (count them with Text format `count`, show bulk actions with `visible: { path }`, pass them to tool args).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rowKey": {
+            "type": "string"
+          },
+          "emptyTitle": {
+            "default": "Nothing here yet",
+            "type": "string"
+          },
+          "emptyDescription": {
+            "type": "string"
+          },
+          "requires": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selectionBind": {
+            "type": "string",
+            "pattern": "^\\/ui\\/"
+          }
+        },
+        "required": [
+          "rowKey"
+        ]
+      },
+      "children": [
+        "DataColumn"
+      ],
+      "action": "fired when a row is clicked (or focused and Enter pressed): the whole row is the click target, with `$item` = that row. Use it for clickable rows, e.g. { \"name\": \"intent\", \"params\": { \"id\": \"track-details\", \"prompt\": \"Show this track's details\" } }. Buttons, links, menus and checkboxes inside the row keep their own clicks."
+    },
+    "DatePicker": {
+      "description": "Pick one date from a calendar popover. The bound value is an ISO date (\"2026-11-15\").",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "placeholder": {
+            "default": "Pick a date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "DateRangePicker": {
+      "description": "Pick a start and end date from a two-month calendar popover, e.g. a report period. Bind both to /route/ params when sources should use them.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "bindStart": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "bindEnd": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "variant": {
+            "default": "default",
+            "type": "string",
+            "enum": [
+              "default",
+              "subtle"
+            ]
+          }
+        },
+        "required": [
+          "bindStart",
+          "bindEnd"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "Dialog": {
+      "description": "A modal (rendered as a Kumo LayerDialog; a bottom sheet on mobile). The only modal type: use it as the root of every overlay template. It has its own title, description, and close button; children are its body, top to bottom. Closing it fires `close` automatically. In a page block, show it with `visible: { \"path\": \"/ui/…\" }` (or `/route/<param>` to make it linkable) and open it with a `set` action on that path (e.g. a DataTable row action setting `/ui/openTrack` to `$item`); closing then clears the path.\nActions go in the dialog's footer, never as Buttons in the body (at most 3): cancel-type on the left is the built-in dismiss button (set `dismissLabel`, e.g. \"Cancel\"; never add your own Cancel/Close button); the primary action on the right is one DialogAction child (e.g. Save, Delete); a second action goes inside that DialogAction as a MenuItem (its split-button menu, e.g. \"Save as draft\"). A RecordForm in a Dialog puts its submit button in the footer automatically, so it needs no DialogAction. Dialogs that only show information need no actions.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {},
+          "description": {},
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "sm",
+              "base",
+              "lg",
+              "xl"
+            ]
+          },
+          "dismissLabel": {
+            "type": "string"
+          }
+        }
+      },
+      "children": "any",
+      "childLimits": {
+        "DialogAction": 1
+      },
+      "overlay": true
+    },
+    "DialogAction": {
+      "description": "The dialog's primary action, rendered in its footer on the right (Kumo LayerDialog.Action). At most one per Dialog. Optionally one MenuItem child: a secondary action in its split-button menu.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "variant": {
+            "default": "primary",
+            "type": "string",
+            "enum": [
+              "primary",
+              "destructive"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": [
+        "MenuItem"
+      ],
+      "parent": "Dialog",
+      "childLimits": {
+        "MenuItem": 1
+      },
+      "action": "fired on click (e.g. a `tool` call, then the dialog closes on success; or `set`/`navigate`)."
+    },
+    "Empty": {
+      "description": "An empty state: icon, title, short description, optional command, and children (Buttons) as next steps. Use when a list or page has nothing yet, with `visible` on the data.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "commandLine": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "children": "any"
+    },
+    "Flow": {
+      "description": "A diagram of steps joined by connectors, e.g. how a request travels (Client → Cache → Worker → Database). Children are FlowStep nodes in order, or FlowParallel for steps that branch side by side.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "orientation": {
+            "default": "horizontal",
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          }
+        }
+      },
+      "children": "any"
+    },
+    "FlowParallel": {
+      "description": "Steps of a Flow that happen side by side; children are FlowStep nodes.",
+      "props": {
+        "type": "object",
+        "properties": {}
+      },
+      "children": [
+        "FlowStep"
+      ],
+      "parent": "Flow"
+    },
+    "FlowStep": {
+      "description": "One step in a Flow: a title, an optional description (often bound to a metric) and an icon.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {},
+          "description": {},
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "children": "none",
+      "parent": [
+        "Flow",
+        "FlowParallel"
+      ],
+      "action": "fired when the step is clicked."
+    },
+    "GlobeMap": {
+      "description": "A rotating globe with markers at latitude/longitude, e.g. data centers or customers by city.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "rows": {},
+          "latitudeField": {
+            "type": "string"
+          },
+          "longitudeField": {
+            "type": "string"
+          },
+          "labelField": {
+            "type": "string"
+          },
+          "descriptionField": {
+            "type": "string"
+          },
+          "height": {
+            "default": 360,
+            "type": "number",
+            "minimum": 200,
+            "maximum": 700
+          },
+          "autoRotate": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rows",
+          "latitudeField",
+          "longitudeField",
+          "labelField"
+        ]
+      },
+      "children": "none"
+    },
+    "Grid": {
+      "description": "A responsive grid of its children (one column on phones). `variant`: 2up/3up/4up/6up equal columns; 2-1 or 1-2 for a main + side column; 1-3up for a feature + three; 1-2-4up for stat rows. Best for rows of Stats, Surfaces or cards.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "default": "3up",
+            "type": "string",
+            "enum": [
+              "2up",
+              "side-by-side",
+              "2-1",
+              "1-2",
+              "1-3up",
+              "3up",
+              "4up",
+              "6up",
+              "1-2-4up"
+            ]
+          },
+          "gap": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "base",
+              "lg"
+            ]
+          }
+        }
+      },
+      "children": "any"
+    },
+    "Icon": {
+      "description": "A Phosphor icon by name, coloured by `tone`. Use sparingly next to titles, stats or statuses.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "size": {
+            "default": 20,
+            "type": "number",
+            "minimum": 12,
+            "maximum": 64
+          },
+          "tone": {
+            "default": "default",
+            "type": "string",
+            "enum": [
+              "default",
+              "subtle",
+              "brand",
+              "success",
+              "warning",
+              "danger"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "children": "none"
+    },
+    "InlineCopyText": {
+      "description": "Text that copies itself when clicked, for IDs or hostnames inside a row or sentence.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": {},
+          "variant": {
+            "default": "mono",
+            "type": "string",
+            "enum": [
+              "mono",
+              "mono-secondary"
+            ]
+          }
+        }
+      },
+      "children": "none"
+    },
+    "KeyValueList": {
+      "description": "Label/value pairs for showing one record's details. Bind each `value` with a path (e.g. `$item/email`).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {},
+                "format": {
+                  "default": "text",
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "compact",
+                    "percent",
+                    "currency",
+                    "bytes",
+                    "duration",
+                    "date",
+                    "datetime",
+                    "relative",
+                    "count"
+                  ]
+                }
+              },
+              "required": [
+                "label"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "children": "none"
+    },
+    "Label": {
+      "description": "A small form-style label, optionally with an info tooltip. Inputs have their own `label`; use this for custom groups.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": {},
+          "tooltip": {
+            "type": "string"
+          },
+          "optional": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "children": "none"
+    },
+    "LayerCard": {
+      "description": "A card with a titled header layer above its body (children). Good for feature or resource summaries.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {},
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "children": "any",
+      "action": "fired from an arrow button in the header, when the node has an action (e.g. `navigate` to details)."
+    },
+    "Link": {
+      "description": "A text link. External with `href` (https, mailto); in-app with an `action` (e.g. `navigate`, `intent`).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": {},
+          "href": {},
+          "variant": {
+            "default": "inline",
+            "type": "string",
+            "enum": [
+              "inline",
+              "plain",
+              "current"
+            ]
+          }
+        }
+      },
+      "children": "none",
+      "action": "fired on click when there's no `href`."
+    },
+    "Loader": {
+      "description": "A spinner. Components already show their own loading states; use this only for custom layouts.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "sm",
+              "base",
+              "lg"
+            ]
+          }
+        }
+      },
+      "children": "none"
+    },
+    "MenuBar": {
+      "description": "A compact row of icon buttons where one is active, e.g. switching a view between list, grid and chart. Children are MenuBarItem nodes.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          }
+        }
+      },
+      "children": [
+        "MenuBarItem"
+      ],
+      "action": "fired after the active item changes."
+    },
+    "MenuBarItem": {
+      "description": "One icon button of a MenuBar: `icon`, a `tooltip` (its accessible name), and the `value` stored when chosen.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "tooltip": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "icon",
+          "tooltip",
+          "value"
+        ]
+      },
+      "children": "none",
+      "parent": "MenuBar"
+    },
+    "MenuItem": {
+      "description": "An item in an ActionMenu, or the secondary action in a DialogAction's split-button menu. Set `action`; use variant `danger` for destructive actions.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "variant": {
+            "default": "default",
+            "type": "string",
+            "enum": [
+              "default",
+              "danger"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": "none",
+      "parent": [
+        "ActionMenu",
+        "DialogAction"
+      ],
+      "action": "fired when the item is chosen; `$item` is the row/item the menu is in."
+    },
+    "Meter": {
+      "description": "A progress or usage bar with a label, e.g. requests used against a plan limit, or completion.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {},
+          "max": {},
+          "min": {
+            "default": 0,
+            "type": "number"
+          },
+          "valueLabel": {},
+          "format": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "showValue": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": "none"
+    },
+    "Pagination": {
+      "description": "Page controls under a long list. Bind to /route/page and have the source read $route.page; or to /ui/page and slice rows in the view.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "perPage": {
+            "default": 20,
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "totalCount": {},
+          "hasMore": {},
+          "controls": {
+            "default": "full",
+            "type": "string",
+            "enum": [
+              "full",
+              "simple"
+            ]
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "Popover": {
+      "description": "A button that opens a small panel with its children (e.g. a 'Columns' menu of checkboxes, or filters). Good in a block toolbar.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "variant": {
+            "default": "secondary",
+            "type": "string",
+            "enum": [
+              "secondary",
+              "ghost",
+              "outline"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": "any"
+    },
+    "RadioGroup": {
+      "description": "Pick one of a few visible options (2–5). `card` appearance for choices that need a second line (options may have `description`), `segmented` for a compact switch.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "legend": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "options": {},
+          "labelField": {
+            "type": "string"
+          },
+          "valueField": {
+            "type": "string"
+          },
+          "orientation": {
+            "default": "vertical",
+            "type": "string",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ]
+          },
+          "appearance": {
+            "default": "default",
+            "type": "string",
+            "enum": [
+              "default",
+              "card",
+              "segmented"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "legend",
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "RecordForm": {
+      "description": "A form with Save/Cancel. On submit, fires the node's `action` with its params plus each field's value under the field `name` (usually a `tool` action whose args match the fields). Cancel fires `close`. Inside a Dialog, its submit button moves to the dialog's footer (primary, right) and Cancel is the dialog's dismiss button.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "default": "text",
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "email",
+                    "number",
+                    "textarea"
+                  ]
+                },
+                "value": {
+                  "$ref": "#/$defs/DynamicValue"
+                },
+                "required": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "label"
+              ]
+            }
+          },
+          "submitLabel": {
+            "default": "Save",
+            "type": "string"
+          },
+          "cancelLabel": {
+            "default": "Cancel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "$defs": {
+          "DynamicValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/PathRef"
+              }
+            ]
+          },
+          "PathRef": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        }
+      },
+      "children": "none",
+      "action": "fired on submit, with the field values added to its params."
+    },
+    "SankeyChart": {
+      "description": "Flows between stages, e.g. requests from country → data center → Worker. Each row is one link with a source, target and value.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "rows": {},
+          "sourceField": {
+            "type": "string"
+          },
+          "targetField": {
+            "type": "string"
+          },
+          "valueField": {
+            "type": "string"
+          },
+          "format": {
+            "default": "compact",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "height": {
+            "default": 320,
+            "type": "number",
+            "minimum": 160,
+            "maximum": 700
+          }
+        },
+        "required": [
+          "rows",
+          "sourceField",
+          "targetField",
+          "valueField"
+        ]
+      },
+      "children": "none"
+    },
+    "Select": {
+      "description": "A dropdown to pick one option. Bind to /route/<param> when the choice should change what data loads (filters, time ranges); to /ui/... for local choices.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "options": {},
+          "labelField": {
+            "type": "string"
+          },
+          "valueField": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "SensitiveInput": {
+      "description": "A masked text field with a show/hide toggle, for secrets typed by the user (never put real secrets in the spec).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/ui\\/"
+          },
+          "placeholder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired when Enter is pressed."
+    },
+    "Sidebar": {
+      "description": "Side navigation inside a block: SidebarItem children on the left, the selected item's children on the right. For settings-style pages with several sections. Bind to /route/<param> to put the section in the URL.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "children": [
+        "SidebarItem"
+      ],
+      "action": "fired after the selection changes."
+    },
+    "SidebarItem": {
+      "description": "One section of a Sidebar: label, icon, optional badge, and its content as children.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "badge": {}
+        },
+        "required": [
+          "label",
+          "value"
+        ]
+      },
+      "children": "any",
+      "parent": "Sidebar"
+    },
+    "SkeletonLine": {
+      "description": "Placeholder lines while content loads, for custom layouts (pair with `visible`).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "default": 3,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        }
+      },
+      "children": "none"
+    },
+    "Slider": {
+      "description": "Pick a number (or a [low, high] `range`) by dragging, e.g. a threshold or a sample rate.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "min": {
+            "default": 0,
+            "type": "number"
+          },
+          "max": {
+            "default": 100,
+            "type": "number"
+          },
+          "step": {
+            "default": 1,
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "range": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "Stack": {
+      "description": "Arranges children in a row or column. Use it to group controls, or as a new root to place something above/below/beside existing content.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "default": "column",
+            "type": "string",
+            "enum": [
+              "row",
+              "column"
+            ]
+          },
+          "gap": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "align": {
+            "default": "stretch",
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
+          },
+          "justify": {
+            "default": "start",
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "between"
+            ]
+          },
+          "wrap": {
+            "default": false,
+            "type": "boolean"
+          }
+        }
+      },
+      "children": "any"
+    },
+    "Stat": {
+      "description": "A labelled headline number in a card. Bind `value` with a path; add a `hint` explaining exactly what it counts, and a `change` (trend vs. the previous period, coloured by `goodWhen`) when the data has one. Put several in a Grid.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {},
+          "format": {
+            "default": "number",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "hint": {
+            "type": "string"
+          },
+          "requires": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "change": {},
+          "changeFormat": {
+            "default": "percent",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "goodWhen": {
+            "default": "up",
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "children": "none"
+    },
+    "Surface": {
+      "description": "A themed panel (card) around its children. Use for groups inside a block, e.g. one card per item in a Grid.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "default": "raised",
+            "type": "string",
+            "enum": [
+              "raised",
+              "flat"
+            ]
+          },
+          "padding": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "base",
+              "lg"
+            ]
+          }
+        }
+      },
+      "children": "any"
+    },
+    "Switch": {
+      "description": "An on/off setting bound to `bind`. Prefer it to a Checkbox for settings that take effect at once; pair with `visible` on other nodes.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "bind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\/ui\\/"
+              },
+              {
+                "type": "string",
+                "pattern": "^\\/route\\/"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "invert": {
+            "default": false,
+            "type": "boolean"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "sm",
+              "base",
+              "lg"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "TableOfContents": {
+      "description": "A vertical list of sections with the active one marked. Binds the chosen item's value; pair with `visible` on sections, or use it to pick which record to show.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "default": "On this page",
+            "type": "string"
+          },
+          "items": {},
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "children": "none",
+      "action": "fired when an item is chosen; `$item` is that item."
+    },
+    "TabPanel": {
+      "description": "One tab of Tabs: its `label`, its `value` (stored when selected), and its content as children.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ]
+      },
+      "children": "any",
+      "parent": "Tabs"
+    },
+    "Tabs": {
+      "description": "Tabs over TabPanel children: shows the selected panel's children. `underline` for page sections, `segmented` for switching views of one thing. Bind to /route/<param> so the tab is in the URL, or /ui/... to remember it.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "default": "underline",
+            "type": "string",
+            "enum": [
+              "segmented",
+              "underline"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          }
+        }
+      },
+      "children": [
+        "TabPanel"
+      ],
+      "action": "fired after the tab changes."
+    },
+    "TagInput": {
+      "description": "Enter several values as tags (labels, emails, hostnames). The bound value is a list of strings.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/ui\\/"
+          },
+          "placeholder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired after the value changes (after it's saved to `bind`)."
+    },
+    "Text": {
+      "description": "Themed text. Bind `text` with a path for data, with an optional `format` (e.g. `count` for a list's length) and `prefix`/`suffix`. `variant`: heading1–3 for titles, body, secondary (muted), success, error, mono, mono-secondary.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": {},
+          "format": {
+            "default": "text",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "suffix": {
+            "type": "string"
+          },
+          "variant": {
+            "default": "body",
+            "type": "string",
+            "enum": [
+              "heading1",
+              "heading2",
+              "heading3",
+              "body",
+              "secondary",
+              "success",
+              "error",
+              "mono",
+              "mono-secondary"
+            ]
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bold": {
+            "default": false,
+            "type": "boolean"
+          }
+        }
+      },
+      "children": "none"
+    },
+    "TextArea": {
+      "description": "Multi-line text bound to `bind`, e.g. a note or a description. Saved as you type to /ui/..., or on blur to /route/....",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "rows": {
+            "default": 4,
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired when the field loses focus after a change."
+    },
+    "TextInput": {
+      "description": "A text field bound two-way to `bind`. For search or anything that should load different data, bind it to a page route param (\"/route/q\") and have sources read $route.q (see \"Interactive data\"); pair it with a Button whose action sets the same path from the field, or rely on Enter. For local state (a note, a draft), bind to /ui/....",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string",
+            "pattern": "^\\/(ui|route)\\/"
+          },
+          "live": {
+            "default": false,
+            "type": "boolean"
+          },
+          "type": {
+            "default": "text",
+            "type": "string",
+            "enum": [
+              "text",
+              "search",
+              "email",
+              "number",
+              "url"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "size": {
+            "default": "base",
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "base",
+              "lg"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "arrow-right",
+              "arrow-up-right",
+              "arrows-clockwise",
+              "bell",
+              "bug",
+              "calendar",
+              "chart-bar",
+              "chart-line",
+              "chart-pie",
+              "chat",
+              "check",
+              "check-circle",
+              "clock",
+              "cloud",
+              "code",
+              "copy",
+              "cpu",
+              "credit-card",
+              "currency-dollar",
+              "database",
+              "download",
+              "envelope",
+              "eye",
+              "file",
+              "file-text",
+              "flag",
+              "folder",
+              "gear",
+              "git-branch",
+              "git-pull-request",
+              "globe",
+              "hard-drives",
+              "heart",
+              "house",
+              "info",
+              "key",
+              "lightning",
+              "link",
+              "list",
+              "lock",
+              "magnifying-glass",
+              "map-pin",
+              "minus",
+              "network",
+              "package",
+              "pencil",
+              "play",
+              "plus",
+              "pulse",
+              "rocket",
+              "shield-check",
+              "sparkle",
+              "star",
+              "tag",
+              "terminal",
+              "trash",
+              "trend-down",
+              "trend-up",
+              "upload",
+              "user",
+              "users",
+              "warning",
+              "warning-circle",
+              "x",
+              "x-circle"
+            ]
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "suffix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bind"
+        ]
+      },
+      "children": "none",
+      "action": "fired when Enter is pressed, after the value is saved (e.g. a `set`, `navigate`, or `tool`); `$item` as in its list, if any."
+    },
+    "TimeseriesChart": {
+      "description": "Values over time as lines or bars, one series per numeric field (e.g. requests and errors per day). Rows must be sorted by time; aggregate in the view (JSONata) to one row per period. Add `thresholds` for limits or SLOs.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "rows": {},
+          "timeField": {
+            "type": "string"
+          },
+          "series": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "color": {
+                  "default": "auto",
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "blue",
+                    "violet",
+                    "green",
+                    "orange",
+                    "pink",
+                    "teal",
+                    "neutral",
+                    "attention",
+                    "warning",
+                    "success"
+                  ]
+                }
+              },
+              "required": [
+                "field"
+              ]
+            }
+          },
+          "type": {
+            "default": "line",
+            "type": "string",
+            "enum": [
+              "line",
+              "bar"
+            ]
+          },
+          "yAxisName": {
+            "type": "string"
+          },
+          "xAxisName": {
+            "type": "string"
+          },
+          "format": {
+            "default": "compact",
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "compact",
+              "percent",
+              "currency",
+              "bytes",
+              "duration",
+              "date",
+              "datetime",
+              "relative",
+              "count"
+            ]
+          },
+          "thresholds": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "color": {
+                  "default": "attention",
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "blue",
+                    "violet",
+                    "green",
+                    "orange",
+                    "pink",
+                    "teal",
+                    "neutral",
+                    "attention",
+                    "warning",
+                    "success"
+                  ]
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          "height": {
+            "default": 280,
+            "type": "number",
+            "minimum": 120,
+            "maximum": 600
+          },
+          "requires": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rows",
+          "timeField",
+          "series"
+        ]
+      },
+      "children": "none"
+    },
+    "Toolbar": {
+      "description": "A row of controls (a search TextInput, Buttons, a Select) with keyboard navigation between them. Good above a table.",
+      "props": {
+        "type": "object",
+        "properties": {}
+      },
+      "children": "any"
+    },
+    "Tooltip": {
+      "description": "Shows `content` on hover or focus of its one child (e.g. a Badge or Icon that needs explaining).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "content": {},
+          "side": {
+            "default": "top",
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom",
+              "left",
+              "right"
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "children": "any"
+    }
+  }
+}

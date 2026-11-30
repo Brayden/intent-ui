@@ -1,5 +1,5 @@
 import type { AmendRequest } from "../../../../shared/api";
-import { blockMeta, type BlockView, type RouteValues, type Workspace } from "../../../../shared/spec";
+import { blockMeta, withAppParams, type BlockView, type RouteValues, type Workspace } from "../../../../shared/spec";
 import { blockContext, type Overlay } from "../../intents";
 import type { ElementTarget } from "../../renderer";
 import { dataSample } from "./dataSample";
@@ -11,7 +11,8 @@ function pageContext(workspace: Workspace, pageId: string): AmendRequest["page"]
   const blocks = Object.values(workspace.blocks)
     .filter((block) => block.page === pageId)
     .map(({ id, slot, order, title, frame }) => ({ id, slot, order, title, frame }));
-  return { id: page.id, layout: page.layout, blocks, params: Object.keys(page.params) };
+  // Blocks can write the app-wide params too (ADR 0025).
+  return { id: page.id, layout: page.layout, blocks, params: Object.keys(withAppParams(workspace, page).params) };
 }
 
 /** `route`: the current page's route values (ADR 0011), for dry runs. */

@@ -4,6 +4,10 @@ import { BlockTreeSchema, LayoutTreeSchema } from "./nodes";
 import { SourceSchema, type SourceStatus } from "./sources";
 import { JsonSchemaSchema } from "./values";
 
+/** The Kumo release the built-in catalog follows; documents record it as `catalogVersion`. */
+export const KUMO_VERSION = "2.19";
+export const CATALOG_VERSION = `kumo@${KUMO_VERSION}`;
+
 export const SPEC_VERSION = 0;
 
 /** Plain-language meaning and dependencies of a computed field (RFC 0002 §5.2). */
@@ -60,6 +64,11 @@ export const WorkspaceSchema = z.object({
   specVersion: z.literal(SPEC_VERSION),
   catalogVersion: z.string(),
   pages: z.record(z.string(), PageSchema),
+  /**
+   * The page that frames every other page: the app's own chrome (navigation, header), with an
+   * `outlet` layout node where the current page renders (ADR 0024). Absent: pages stand alone.
+   */
+  shell: z.string().optional(),
   blocks: z.record(z.string(), BlockSchema),
   sources: z.record(z.string(), SourceSchema),
 });
@@ -68,7 +77,8 @@ export type Workspace = z.infer<typeof WorkspaceSchema>;
 /** Runtime state for one block: its evaluated view model and the status of each input. */
 export type BlockView = {
   data: unknown;
-  inputs: Record<string, { status: SourceStatus; fetchedAt?: string; complete?: boolean }>;
+  /** Each input's status; `error` says why a failed one failed. */
+  inputs: Record<string, { status: SourceStatus; fetchedAt?: string; complete?: boolean; error?: string }>;
   /** Set when the view expression itself failed. */
   error?: string;
 };

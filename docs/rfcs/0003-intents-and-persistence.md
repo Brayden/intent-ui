@@ -7,7 +7,7 @@
 | **Created** | 2026-11-07 |
 | **Last updated** | 2026-11-07 |
 | **Builds on** | [RFC 0001](0001-continuous-generative-ui.md), [RFC 0002](0002-spec-format-v0.md), ADRs [0001](../decisions/0001-spec-is-source-of-truth.md), [0003](../decisions/0003-template-library-and-reuse.md), [0008](../decisions/0008-persistence-data-layer-and-compose.md), [0011](../decisions/0011-generated-pages-and-routes.md)–[0015](../decisions/0015-connection-access-levels.md) |
-| **Artifacts** | [JSON Schemas](../spec/schema/), [Kumo catalog](../spec/catalogs/kumo-2.17.json), [conformance suite](../spec/conformance/) — see [docs/spec](../spec/README.md) |
+| **Artifacts** | [JSON Schemas](../spec/schema/), [Kumo catalog](../spec/catalogs/kumo-2.19.json), [conformance suite](../spec/conformance/) — see [docs/spec](../spec/README.md) |
 
 ## Abstract
 
@@ -20,7 +20,7 @@ user invokes them, then persisted and reused).
 
 IAP does not depend on a component library. UI trees use component types from a **catalog**, and
 a host **binding** maps those types to whatever library it renders with. This document uses
-[Kumo](https://kumo-ui.com) (`@cloudflare/kumo` 2.17) as the example binding.
+[Kumo](https://kumo-ui.com) (`@cloudflare/kumo` 2.19) as the example binding.
 
 The JSON Schemas in [`docs/spec/schema`](../spec/schema/) are normative for shapes. This document
 is normative for behavior. Where they disagree, that is a bug in one of them; please report it.
@@ -95,7 +95,7 @@ Schema: [`document.schema.json`](../spec/schema/document.schema.json).
   "version": 42,                     // +1 per accepted change (§11.4)
   "spec": {
     "specVersion": 0,                // document format revision; 0 for all IAP 0.x drafts
-    "catalogVersion": "kumo@2.17",   // catalog id@version the trees were validated against
+    "catalogVersion": "kumo@2.19",   // catalog id@version the trees were validated against
     "pages":   { /* id → Page, §4 */ },
     "blocks":  { /* id → Block, §6 */ },
     "sources": { /* id → Source, §5 */ }
@@ -137,17 +137,62 @@ Schema: [`document.schema.json`](../spec/schema/document.schema.json).
 - A page is addressed by a **route**: a page id plus string values for its params. Hosts SHOULD
   put it in the URL (the reference implementation uses `/w/{doc}/{page}?artist=Adele`); the URL
   format is not normative.
-- The first page (in key order) is the default page.
+- The first page (in key order) is the default page, not counting the shell (§4.1).
 - `from` names the item field an opener fills the param from (e.g. a clicked row's `name`).
   `example` is a real value used to dry-run the page (§12). `optional` defaults to `false`.
 - If a required param is missing, the host MUST render a recoverable empty state for the page and
   MUST NOT evaluate its sources.
 - **Only declared params reach the document.** Before a load, the host MUST drop route values
-  whose names the page doesn't declare. Sources and views read the rest as `$route.<name>`; block
-  trees read them at `/route/<name>`.
+  whose names neither the page nor the shell declares (§4.1). Sources and views read the rest as
+  `$route.<name>`; block trees read them at `/route/<name>`.
 - `intent` records which intent generated the page (§10.3).
 - Layout nodes are `html` nodes (§7.1) without bindings, and `slot` nodes where blocks mount.
   Every node MUST be reachable from `root`, without cycles.
+
+### 4.1 App shell
+
+A document MAY name one of its pages as its **shell** (`"shell": "shell"` at the top of `spec`):
+the chrome around every other page, such as navigation and a header
+([ADR 0024](../decisions/0024-app-shell.md)).
+
+```jsonc
+"shell": "shell",
+"pages": {
+  "home":  { "id": "home", "title": "Home", "layout": { /* … */ } },
+  "shell": {
+    "id": "shell", "title": "App shell",
+    "layout": {
+      "root": "app",
+      "nodes": {
+        "app":    { "kind": "html", "tag": "div", "className": "grid min-h-screen", "grid": { "columns": { "md": "15rem minmax(0, 1fr)" } }, "children": ["nav", "outlet"] },
+        "nav":    { "kind": "slot" },
+        "outlet": { "kind": "outlet" }
+      }
+    }
+  }
+}
+```
+
+- The shell's layout has exactly one reachable `outlet` node, where the current page renders. No
+  other page has one. An `outlet` takes `className` and `grid` like a slot.
+- The shell is never shown on its own: it isn't a route.
+- Its blocks show, and its sources load, with every page.
+- **App-wide params.** The shell's `params` belong to every page
+  ([ADR 0025](../decisions/0025-app-wide-params.md)): each page accepts them as if it declared
+  them, every source and view can read them as `$route.<name>`, and a host SHOULD carry their
+  current values to the next page when navigating (unless the link sets them). They MUST be
+  `optional`, and no page may declare a param with the same name. Shell blocks read only these.
+
+```jsonc
+"shell": {
+  "id": "shell", "title": "App shell",
+  "params": { "account": { "description": "Cloudflare account", "optional": true } },
+  "layout": { … }
+}
+// a Select in the shell binds "/route/account"; a page's source reads it:
+"workers": { "kind": "tool", "connection": "cf", "tool": "list_workers", "args": { "account": { "expr": "$route.account" } } }
+```
+- Without `shell`, every page stands alone, as before.
 
 ## 5. Sources
 
@@ -326,11 +371,11 @@ A tree is a flat map of nodes keyed by id. A node is a **component node** or an 
 ### 7.2 Catalogs
 
 Schema: [`catalog.schema.json`](../spec/schema/catalog.schema.json). Example:
-[`kumo-2.17.json`](../spec/catalogs/kumo-2.17.json).
+[`kumo-2.19.json`](../spec/catalogs/kumo-2.19.json).
 
 ```jsonc
 {
-  "id": "kumo", "version": "2.17",
+  "id": "kumo", "version": "2.19",
   "components": {
     "Dialog": {
       "description": "A modal. Actions go in its footer, never as Buttons in the body…",
@@ -594,6 +639,9 @@ A host MUST reject a document, or a change whose result, fails any of:
    source; every layout and tree node is reachable and acyclic; the source graph is acyclic.
 4. **Params.** Every page whose blocks read a parameterized research source declares its params.
 5. **Determinism.** No expression calls `$random()`.
+6. **Shell.** If `shell` is set, it names a page whose layout has exactly one `outlet` and whose
+   params are all optional; no other page's layout has an `outlet`, and no page declares a param
+   the shell declares (§4.1).
 
 A host MUST additionally **dry-run** output from the materializer or any model: evaluate the
 affected page with its `example` route values and reject the change if a view or route write
@@ -651,7 +699,7 @@ A user connected GitHub and asked: "show my team's open PRs; clicking one shows 
   "version": 3,
   "spec": {
     "specVersion": 0,
-    "catalogVersion": "kumo@2.17",
+    "catalogVersion": "kumo@2.19",
     "pages": {
       "home": { "id": "home", "title": "Team PRs", "params": {},
         "layout": { "root": "main", "nodes": { "main": { "kind": "slot" } } } }
@@ -737,7 +785,7 @@ binding would render the same template as its own dialog.
 
 ## Appendix A. Reference implementation
 
-The Intent UI prototype implements L1–L3 and passes all 28 L1 and L2 conformance fixtures,
+The Intent UI prototype implements L1–L3 and passes all 33 L1 and L2 conformance fixtures,
 including three built from the worked example in §15.
 
 | Concern | Where |

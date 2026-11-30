@@ -1,7 +1,12 @@
 export { PageRenderer } from "./components/PageRenderer";
 export { BlockContent } from "./components/BlockContent";
-export { DispatchProvider, RouteValuesProvider, type ActionDispatcher, type ActionOrigin } from "./context";
-export { catalog } from "./catalog";
+export { DispatchProvider, DraftProvider, RouteValuesProvider, type ActionDispatcher, type ActionOrigin } from "./context";
+export { catalogEntry } from "./catalog";
 export { injectSpecCss } from "./lib/specStyles";
 export { TargetProvider, type ElementTarget } from "./targeting";
 export { resolveDeep, resolveParams, resolveValue, type Scope } from "./lib/resolve";
+export { ComponentBindingsProvider, type BindingFallback } from "./bindings";
+export { DataErrorsProvider, type DataErrorSettings } from "./dataErrors";
+export type { CatalogComponent, CatalogComponentProps } from "./catalog";
+export type { ChildNode } from "./catalog/types";
+export { formatValue } from "./lib/format";

@@ -1,0 +1,26 @@
+/* Kumo setup — order matters: @source, then Kumo styles, then Tailwind. */
+@source "../../../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+/* The SDK's UI and the generated pages it renders (scaffold: both live in this repo). */
+@source "../../../packages";
+@source "../../../src";
+@import "@cloudflare/kumo/styles/tailwind";
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  background: var(--color-kumo-canvas);
+}
+
+/*
+ * Acme's own brand colors, as a real site would define them. Intent UI uses them when the project's
+ * brand tokens map a Kumo token to them (dashboard → Brand tokens, e.g. kumo-brand → --acme-purple).
+ * Defined on :root so they also reach Intent UI's menus and dialogs at the end of <body>.
+ */
+:root {
+  --acme-purple: #6b4eff;
+  --acme-link: #5a3fe0;
+}
+[data-mode="dark"] {
+  --acme-purple: #9d8cff;
+  --acme-link: #b5a8ff;
+}

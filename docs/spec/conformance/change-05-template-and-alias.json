@@ -8,7 +8,7 @@
     "version": 1,
     "spec": {
       "specVersion": 0,
-      "catalogVersion": "kumo@2.17",
+      "catalogVersion": "kumo@2.19",
       "pages": {
         "home": {
           "id": "home",
@@ -158,7 +158,7 @@
       "version": 2,
       "spec": {
         "specVersion": 0,
-        "catalogVersion": "kumo@2.17",
+        "catalogVersion": "kumo@2.19",
         "pages": {
           "home": {
             "id": "home",

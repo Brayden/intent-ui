@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import type { WorkspaceSummary } from "../../../shared/api";
 import { navigate } from "../../app/router";
 import { ConnectionsSection } from "../connections";
-import { teamExample } from "../examples";
+import { showcaseExample, teamExample } from "../examples";
 import { createWorkspace, deleteWorkspace, listWorkspaces } from "../workspace";
 import { WorkspaceRow } from "./WorkspaceRow";
 
@@ -17,7 +17,7 @@ export function HomePage() {
   const toasts = useToasts();
   const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[] | null>(null);
-  const [creating, setCreating] = useState<"blank" | "example" | null>(null);
+  const [creating, setCreating] = useState<"blank" | "example" | "showcase" | null>(null);
 
   useEffect(() => {
     listWorkspaces()
@@ -25,10 +25,16 @@ export function HomePage() {
       .catch((error: Error) => toasts.add({ title: "Couldn't load workspaces", description: error.message, variant: "error" }));
   }, [toasts]);
 
-  const create = async (kind: "blank" | "example") => {
+  const create = async (kind: "blank" | "example" | "showcase") => {
     setCreating(kind);
     try {
-      const { id } = await createWorkspace(kind === "blank" ? { title: "Untitled workspace" } : { title: "My team", spec: teamExample });
+      const request =
+        kind === "blank"
+          ? { title: "Untitled workspace" }
+          : kind === "showcase"
+            ? { title: "Edge overview", spec: showcaseExample }
+            : { title: "My team", spec: teamExample };
+      const { id } = await createWorkspace(request);
       navigate(`/w/${id}`);
     } catch (error) {
       toasts.add({ title: "Couldn't create a workspace", description: (error as Error).message, variant: "error" });
@@ -56,7 +62,13 @@ export function HomePage() {
           </Text>
           <Text variant="secondary">Apps that build themselves around what you ask for.</Text>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={() => navigate("/catalog")}>
+            Components
+          </Button>
+          <Button variant="secondary" onClick={() => void create("showcase")} loading={creating === "showcase"} disabled={creating !== null}>
+            See the showcase
+          </Button>
           <Button variant="secondary" onClick={() => void create("example")} loading={creating === "example"} disabled={creating !== null}>
             Try the example
           </Button>

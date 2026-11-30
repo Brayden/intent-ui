@@ -1,0 +1,58 @@
+{
+  "name": "@intent-ui/server",
+  "version": "0.1.0",
+  "description": "Intent UI's API as a Cloudflare Worker handler: generation, data sources, connections and customizations, stored in Durable Objects.",
+  "license": "MIT",
+  "keywords": [
+    "cloudflare-workers",
+    "generative-ui",
+    "ai",
+    "durable-objects",
+    "intent-ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Brayden/intent-ui.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://github.com/Brayden/intent-ui#readme",
+  "bugs": {
+    "url": "https://github.com/Brayden/intent-ui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./token": {
+      "types": "./dist/token.d.ts",
+      "import": "./dist/token.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "bun scripts/build.ts"
+  },
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "dependencies": {
+    "zod": "^4.3.6"
+  },
+  "peerDependencies": {
+    "@cloudflare/workers-types": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    }
+  }
+}

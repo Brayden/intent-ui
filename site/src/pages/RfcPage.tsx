@@ -1,6 +1,6 @@
-import { TableOfContents, useTableOfContentsActiveId } from "@cloudflare/kumo";
 import { useEffect, useMemo } from "react";
 import source from "../../../docs/rfcs/0003-intents-and-persistence.md?raw";
+import { TableOfContentsAside, type TocSection } from "../components/TableOfContentsAside";
 import { REPO_BRANCH, REPO_URL, RFC_PATH } from "../config";
 import { Markdown } from "../markdown/Markdown";
 import { parseMarkdown, plainText, type Block } from "../markdown/parse";
@@ -16,8 +16,6 @@ function resolveHref(href: string): string {
   }
   return `${REPO_URL}/blob/${REPO_BRANCH}/${parts.join("/")}${hash ? `#${hash}` : ""}`;
 }
-
-type Section = { id: string; title: string };
 
 /*
  * The public presentation of the RFC. In this repo it's RFC 0003, built on internal RFCs and ADRs;
@@ -52,11 +50,9 @@ function forPublic(blocks: Block[]): Block[] {
 export function RfcPage() {
   const blocks = useMemo(() => forPublic(parseMarkdown(source)), []);
   const sections = useMemo(
-    () => blocks.flatMap((block: Block): Section[] => (block.type === "heading" && block.level === 2 ? [{ id: block.id, title: plainText(block.children) }] : [])),
+    () => blocks.flatMap((block: Block): TocSection[] => (block.type === "heading" && block.level === 2 ? [{ id: block.id, title: plainText(block.children) }] : [])),
     [blocks],
   );
-  const ids = useMemo(() => sections.map((section) => section.id), [sections]);
-  const { activeId, selectSection } = useTableOfContentsActiveId({ ids, offset: 96 });
 
   // The page renders after the browser's own jump to #anchor, so do it once the headings exist.
   useEffect(() => {
@@ -71,26 +67,7 @@ export function RfcPage() {
         <Markdown blocks={blocks} resolveHref={resolveHref} />
         </div>
       </article>
-      <aside className="hidden w-64 shrink-0 border-l border-kumo-line xl:block">
-        <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto px-6 py-12">
-          <TableOfContents>
-            <TableOfContents.Title>On this page</TableOfContents.Title>
-            <TableOfContents.List>
-              {sections.map((section) => (
-                <TableOfContents.Item
-                  key={section.id}
-                  href={`#${section.id}`}
-                  active={activeId === section.id}
-                  onClick={() => selectSection(section.id)}
-                  className="whitespace-normal"
-                >
-                  {section.title}
-                </TableOfContents.Item>
-              ))}
-            </TableOfContents.List>
-          </TableOfContents>
-        </div>
-      </aside>
+      <TableOfContentsAside sections={sections} />
     </main>
   );
 }

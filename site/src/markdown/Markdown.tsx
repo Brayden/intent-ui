@@ -1,24 +1,63 @@
 import { Link, Table } from "@cloudflare/kumo";
 import { CodeHighlighted, normalizeLanguage, ShikiProvider } from "@cloudflare/kumo/code";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { onInternalClick } from "../router";
 import type { Block, Inline } from "./parse";
 
 /** Languages loaded for highlighting; other fences render as plain code. */
 const LANGUAGES = ["jsonc", "json", "tsx", "typescript", "bash", "shell", "yaml", "diff", "html", "css"] as const;
 
+/**
+ * Live React content a document can place with a fenced block: ```embed\nName\n```, or
+ * ```embed\nName:argument\n``` to pass one string argument.
+ */
+export type Embeds = Record<string, (argument?: string) => ReactNode>;
+const EmbedsContext = createContext<Embeds>({});
+
 type Props = {
   blocks: Block[];
   /** Maps a link target to where it should go (e.g. repo-relative paths to GitHub). */
   resolveHref?: (href: string) => string;
+  /** Components that `embed` blocks can name. */
+  embeds?: Embeds;
 };
 
+const NO_EMBEDS: Embeds = {};
+
 /** Renders parsed Markdown with Kumo components and tokens. */
-export function Markdown({ blocks, resolveHref = (href) => href }: Props) {
+export function Markdown({ blocks, resolveHref = (href) => href, embeds = NO_EMBEDS }: Props) {
   return (
     <ShikiProvider engine="javascript" languages={[...LANGUAGES]}>
-      <div className="text-base leading-7 text-kumo-default">{renderBlocks(blocks, resolveHref)}</div>
+      <EmbedsContext.Provider value={embeds}>
+        <div className="text-base leading-7 text-kumo-default">{renderBlocks(blocks, resolveHref)}</div>
+      </EmbedsContext.Provider>
     </ShikiProvider>
   );
+}
+
+/** GitHub-style alerts: a quote starting with [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION]. */
+const ALERTS = {
+  NOTE: { label: "Note", className: "border-kumo-info bg-kumo-info-tint" },
+  TIP: { label: "Tip", className: "border-kumo-success bg-kumo-success-tint" },
+  IMPORTANT: { label: "Important", className: "border-kumo-brand bg-kumo-tint" },
+  WARNING: { label: "Warning", className: "border-kumo-warning bg-kumo-warning-tint" },
+  CAUTION: { label: "Caution", className: "border-kumo-danger bg-kumo-danger-tint" },
+} as const;
+
+/** The alert kind of a quote, and its blocks without the marker; null for a plain quote. */
+function alertOf(blocks: Block[]): { kind: keyof typeof ALERTS; blocks: Block[] } | null {
+  const [first, ...rest] = blocks;
+  const lead = first?.type === "paragraph" ? first.children[0] : undefined;
+  const match = lead?.type === "text" ? /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/.exec(lead.value) : null;
+  if (!match || first?.type !== "paragraph" || lead?.type !== "text") return null;
+  const remaining = [{ ...lead, value: lead.value.slice(match[0].length) }, ...first.children.slice(1)].filter((node) => node.type !== "text" || node.value !== "");
+  return { kind: match[1] as keyof typeof ALERTS, blocks: remaining.length > 0 ? [{ ...first, children: remaining }, ...rest] : rest };
+}
+
+function EmbedView({ spec }: { spec: string }) {
+  const [name = "", ...rest] = spec.split(":");
+  const embed = useContext(EmbedsContext)[name];
+  return <div className="my-6">{embed ? embed(rest.length > 0 ? rest.join(":") : undefined) : <p className="text-kumo-danger">Unknown embed “{name}”</p>}</div>;
 }
 
 function renderBlocks(blocks: Block[], resolveHref: (href: string) => string, tight = false): ReactNode {
@@ -54,6 +93,7 @@ function BlockView({ block, resolveHref, tight }: { block: Block; resolveHref: (
       return <p className={tight ? "my-0 [&:not(:first-child)]:mt-2" : "my-4"}>{inline(block.children)}</p>;
 
     case "code": {
+      if (block.lang === "embed") return <EmbedView spec={block.value.trim()} />;
       const lang = normalizeLanguage(block.lang);
       if (lang && (LANGUAGES as readonly string[]).includes(lang)) {
         return <CodeHighlighted code={block.value} lang={lang} showCopyButton className="my-5 overflow-hidden" />;
@@ -85,7 +125,7 @@ function BlockView({ block, resolveHref, tight }: { block: Block; resolveHref: (
               {block.rows.map((row, rowIndex) => (
                 <Table.Row key={rowIndex}>
                   {row.map((cell, column) => (
-                    <Table.Cell key={column} className="align-top text-sm leading-6" style={{ textAlign: block.align[column] ?? undefined }}>
+                    <Table.Cell key={column} className={`align-top text-sm leading-6 ${column === 0 ? "[&_code]:whitespace-nowrap" : ""}`} style={{ textAlign: block.align[column] ?? undefined }}>
                       {inline(cell)}
                     </Table.Cell>
                   ))}
@@ -111,8 +151,19 @@ function BlockView({ block, resolveHref, tight }: { block: Block; resolveHref: (
       );
     }
 
-    case "quote":
+    case "quote": {
+      const alert = alertOf(block.children);
+      if (alert) {
+        const { label, className } = ALERTS[alert.kind];
+        return (
+          <div role="note" className={`my-5 rounded-md border-l-4 px-4 py-3 ${className}`}>
+            <p className="my-0 text-sm font-semibold text-kumo-strong">{label}</p>
+            <div className="text-[0.95rem] [&>*:first-child]:mt-1 [&>*:last-child]:mb-0">{renderBlocks(alert.blocks, resolveHref)}</div>
+          </div>
+        );
+      }
       return <blockquote className="my-5 border-l-2 border-kumo-line pl-4 text-kumo-subtle">{renderBlocks(block.children, resolveHref)}</blockquote>;
+    }
 
     case "rule":
       return <hr className="my-10 border-kumo-hairline" />;
@@ -141,8 +192,9 @@ function renderInline(nodes: Inline[], resolveHref: (href: string) => string): R
       case "link": {
         const href = resolveHref(node.href);
         const external = /^https?:\/\//.test(href);
+        const internal = href.startsWith("/") && !href.startsWith("//");
         return (
-          <Link key={index} href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          <Link key={index} href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : internal ? { onClick: onInternalClick } : {})}>
             {renderInline(node.children, resolveHref)}
           </Link>
         );

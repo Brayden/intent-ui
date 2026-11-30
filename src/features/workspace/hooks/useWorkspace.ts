@@ -3,6 +3,7 @@ import {
   applyBlockData,
   applyComposeChanges,
   applyPageChanges,
+  shellIssues,
   setByPointer,
   type Block,
   type BlockData,
@@ -103,11 +104,14 @@ export function useWorkspace(initial: Workspace) {
     setWorkspace((current) => ({ ...current, sources: { ...current.sources, [source.id]: source } }));
   }, []);
 
-  /** Replaces a page's route params (ADR 0013). */
+  /** Replaces a page's route params (ADR 0013), or the app-wide ones on the shell (ADR 0025). */
   const setPageParams = useCallback((pageId: string, params: Page["params"]) => {
     setWorkspace((current) => {
       const page = current.pages[pageId];
-      return page ? { ...current, pages: { ...current.pages, [pageId]: { ...page, params } } } : current;
+      if (!page) return current;
+      const next = { ...current, pages: { ...current.pages, [pageId]: { ...page, params } } };
+      // Shell params are app-wide (ADR 0025): a change that breaks their rules couldn't be saved.
+      return shellIssues(next).length > 0 ? current : next;
     });
   }, []);
 

@@ -5,6 +5,7 @@ import {
   applyBlockOps,
   templateRequirements,
   type BlockData,
+  isShell,
   type BlockTree,
   type BlockView,
   type PageChanges,
@@ -52,7 +53,9 @@ export function useAmend({ workspace, views, overlay, route, onBlockTree, onTemp
       if (!target) return;
       if (target.kind === "layout") {
         setPending(true);
-        const done = await onPageEdit(`About ${target.label} (page layout node "${target.nodeId}"): ${prompt}`);
+        // Layout nodes of the app shell are changed through the shell part of the edit (ADR 0024).
+        const where = isShell(workspace, target.pageId) ? "app shell" : "page";
+        const done = await onPageEdit(`About ${target.label} (${where} layout node "${target.nodeId}"): ${prompt}`);
         setPending(false);
         if (done) setTarget(null);
         return;

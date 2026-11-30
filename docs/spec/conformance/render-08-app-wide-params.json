@@ -1,0 +1,186 @@
+{
+  "name": "render-08-app-wide-params",
+  "level": "L1",
+  "rule": "\u00a74.1 the shell's params are app-wide: every page's sources read them; undeclared values are still dropped",
+  "kind": "render",
+  "document": {
+    "iap": "0.1",
+    "version": 1,
+    "spec": {
+      "specVersion": 0,
+      "catalogVersion": "kumo@2.19",
+      "shell": "shell",
+      "pages": {
+        "home": {
+          "id": "home",
+          "title": "Home",
+          "layout": {
+            "root": "main",
+            "nodes": {
+              "main": {
+                "kind": "slot"
+              }
+            }
+          }
+        },
+        "shell": {
+          "id": "shell",
+          "title": "App shell",
+          "params": {
+            "account": {
+              "description": "Account",
+              "optional": true
+            }
+          },
+          "layout": {
+            "root": "app",
+            "nodes": {
+              "app": {
+                "kind": "html",
+                "tag": "div",
+                "children": [
+                  "top",
+                  "outlet"
+                ]
+              },
+              "top": {
+                "kind": "slot"
+              },
+              "outlet": {
+                "kind": "outlet"
+              }
+            }
+          }
+        }
+      },
+      "blocks": {
+        "switch": {
+          "id": "switch",
+          "page": "shell",
+          "slot": "top",
+          "order": 0,
+          "inputs": {
+            "accounts": "accounts"
+          },
+          "view": {
+            "expr": "{ \"accounts\": $accounts }",
+            "schema": {}
+          },
+          "root": "pick",
+          "nodes": {
+            "pick": {
+              "type": "Select",
+              "props": {
+                "options": {
+                  "path": "/accounts"
+                },
+                "bind": "/route/account"
+              }
+            }
+          }
+        },
+        "list": {
+          "id": "list",
+          "page": "home",
+          "slot": "main",
+          "order": 0,
+          "inputs": {
+            "workers": "workers"
+          },
+          "view": {
+            "expr": "{ \"count\": $count($workers) }",
+            "schema": {}
+          },
+          "root": "t",
+          "nodes": {
+            "t": {
+              "type": "Text",
+              "props": {
+                "text": {
+                  "path": "/count"
+                },
+                "prefix": "Workers: "
+              }
+            }
+          }
+        }
+      },
+      "sources": {
+        "accounts": {
+          "kind": "tool",
+          "id": "accounts",
+          "connection": "cf",
+          "tool": "list_accounts",
+          "args": {},
+          "normalize": "$",
+          "schema": {}
+        },
+        "workers": {
+          "kind": "tool",
+          "id": "workers",
+          "connection": "cf",
+          "tool": "list_workers",
+          "args": {
+            "account": {
+              "expr": "$route.account"
+            }
+          },
+          "normalize": "$",
+          "schema": {}
+        }
+      }
+    },
+    "templates": [],
+    "aliases": {}
+  },
+  "page": "home",
+  "route": {
+    "account": "a2",
+    "extra": "ignored"
+  },
+  "asOf": "2026-11-07T12:00:00Z",
+  "toolCalls": [
+    {
+      "connection": "cf",
+      "tool": "list_accounts",
+      "args": {},
+      "result": [
+        "a1",
+        "a2"
+      ]
+    },
+    {
+      "connection": "cf",
+      "tool": "list_workers",
+      "args": {
+        "account": "a2"
+      },
+      "result": [
+        {
+          "id": "w1"
+        },
+        {
+          "id": "w2"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": {
+      "switch": {
+        "data": {
+          "accounts": [
+            "a1",
+            "a2"
+          ]
+        }
+      },
+      "list": {
+        "data": {
+          "count": 2
+        }
+      }
+    },
+    "unusedToolCalls": []
+  }
+}

@@ -5,3 +5,6 @@ export * from "./workspaces";
 export * from "./research";
 export * from "./connections";
 export * from "./document";
+export * from "./host";
+export * from "./composeStream";
+export * from "./pageTools";

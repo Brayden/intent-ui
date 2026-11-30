@@ -1,5 +1,6 @@
 import { listUnavailableTools } from "../connections/registry";
 import type { ToolInfo } from "../../shared/api";
+import { DESCRIBE_TOOL, listsCompactly, shortDescription } from "./toolCatalog";
 
 /* Prompt sections shared by every generation endpoint, so they can't drift apart. */
 
@@ -64,6 +65,18 @@ Brand rules (enforced; violations are sent back):
 - No dark: variants (Kumo tokens adapt to dark mode), no fixed positioning, z-index ≤ 10, no url()/background images (use an img node), fonts only from the theme (font-sans, font-mono), animations only from the theme (animate-pulse, animate-spin, animate-ping, animate-bounce).
 Make it feel like Kumo: rounded-lg/rounded-xl, hairline borders (border border-kumo-hairline), soft shadows (shadow-sm…shadow-lg), generous spacing, and restrained motion: transition with duration-150…300 and ease-out; hover effects that are noticeable but subtle (e.g. hover:scale-[1.02], hover:brightness-110, hover:shadow-lg, group-hover:opacity-100); wrap motion in motion-safe: when it's large.`;
 
+export const DESIGN_GUIDE = `# Designing polished pages
+Build pages that look like a first-class product (Cloudflare's Kumo design system), using catalog components rather than custom HTML wherever one fits. Pick components by the shape of the data:
+- Page header: Breadcrumbs, a Text "heading1" title and a "secondary" subtitle; page-level controls on the right (a Select bound to /route/range for time ranges, an iconOnly Button for refresh).
+- Headline numbers: a Grid ("4up" or "3up") of Stats, each with the right "format", an "icon", and a "change" vs. the previous period (computed in the view) with "goodWhen" when the data has history. Never more than one row of Stats.
+- Change over time: TimeseriesChart (aggregate to one row per period in the view). Ranking or comparison: CategoryChart "horizontal" (top N, sorted). Parts of a whole (2–6): CategoryChart "donut". Flows between stages: SankeyChart. Places: GlobeMap. How a request or process moves through systems: Flow.
+- Lists of records: DataTable. Put a second line under names with "subField"; statuses as a Badge with "appearance": "dot" and a "variantMap" from each status to a variant (e.g. { "Healthy": "success", "Degraded": "warning", "Failing": "error" }); right-align numbers with formats (compact, percent, duration, bytes, currency) and dates as "relative"; row actions in an ActionMenu with icons. Put search and the primary action above it in a Toolbar.
+- One record's details: KeyValueList, ClipboardText for IDs and keys, Code for commands or JSON.
+- Usage against limits: Meters. Problems found in the data: a Banner (variant "error" or "alert") shown only when the view finds one ("visible" on a count). No data: Empty with a next step.
+- Too much for one screen: Tabs (bind "/route/tab" so the tab is linkable) or, for settings-like sections, Sidebar. Secondary cards: LayerCard (a titled card) or Surface. Arrange with Grid and Stack, not custom HTML grids, inside blocks.
+- Inputs: Select for a few fixed options, Combobox for long or data-driven lists, RadioGroup (appearance "card") for choices that need explaining, Switch for settings, DateRangePicker for periods, Slider for thresholds.
+Restraint makes it look professional: one primary Button per area, icons only where they add meaning, consistent formats across a page, plain block frames ("frame": "plain") for headers and Stat rows, titled frames for charts and tables. Say what numbers mean ("hint", "fields" definitions); never show raw ratios or ISO dates (use formats).`;
+
 export const DATA_GUIDE = `# Data
 - Bind values with paths: "/<path>" reads the block's view model; "$item/<field>" reads the current item (inside a list row or an overlay).
 - Only use fields that exist in the data shown to you. Never invent or hardcode values copied from data.
@@ -98,22 +111,47 @@ export const LAYOUT_GUIDE = `# Page layout
 A page is a freeform layout tree that blocks mount into:
 - { "kind": "html", … } nodes as in "Custom UI with structured HTML" (including img and a), but static: no data bindings.
 - { "kind": "slot", "className"?, "grid"? }: where blocks mount (blocks stack in it by "order"). No children.
+- { "kind": "outlet" }: only in an app shell's layout (see "App shell").
 - className: see "Styling and brand".
 - Mind the space: check where a slot sits (its parent's grid tracks, e.g. a 16rem side rail) before arranging blocks in it. If the request needs more width (e.g. several cards in one row), move or restructure the slot rather than squeezing it.
-- Custom grids: "grid": { "columns"?: { "base"?, "sm"?, "md"?, "lg"?, "xl"? }, "rows"?: {…} } with track lists like "minmax(0, 2fr) 18rem" (fr, px, rem, %, minmax, repeat, auto, min/max/fit-content).`;
+- Custom grids: "grid": { "columns"?: { "base"?, "sm"?, "md"?, "lg"?, "xl"? }, "rows"?: {…} } with track lists like "minmax(0, 2fr) 18rem" (fr, px, rem, %, minmax, repeat, auto, min/max/fit-content). The node becomes a CSS grid from each breakpoint it sets tracks for (below that, its className's display applies, e.g. "flex flex-col").
+- Say only what the layout makes true. "A right aside" means a column that renders on the right: a grid track (or flex row) the slot sits in. Use semantic tags (aside, nav, header) for what they are.`;
 
-/** "Available tools" section. */
+export const SHELL_GUIDE = `# App shell
+An app can have a shell: a page that frames every other page ("App shell" below says whether there's one). Its layout has one { "kind": "outlet", "className"?, "grid"? } node where the current page renders; its blocks show on every page.
+- App-wide chrome goes in the shell, with "shell": { "layoutOps", "newBlocks", "placements"?, "blockPatches"?, "removeBlocks"?, "blockData"? } (same shapes as the page's; its blocks use the shared "sources"): navigation, the app's name, a global header or footer. What belongs to this page goes in the page's own changes.
+- Keep exactly one outlet; wrap or move it (e.g. a nav slot beside it in a grid with columns "15rem minmax(0, 1fr)"). The outlet fills its track; pages bring their own padding.
+- Navigation: one Link (variant "plain") per section, e.g. in a vertical Stack. Sections that exist: { "name": "navigate", "params": { "page": "<id>" } }. Sections that don't exist yet: an "intent" with "open": "page" and a stable id; it's built on first click. A Link to the page being shown is styled as current automatically.
+- App-wide values (e.g. the account a switcher in the header picks): declare them as "shellParams" (always "optional": true), e.g. { "account": { "description": "Cloudflare account", "optional": true } }. Every page has them and links keep them; a Select binds "/route/account"; any page's or the shell's sources read $route.account (skip with "when", or fall back to a default, when it's unset). Never declare them on a page too.
+- Shell blocks can read only app-wide params from $route, and usually have "frame": "plain".
+- If the app is empty and the user asks for an app, site or dashboard, build both: the shell (navigation, name) and this page's content.
+- No shell yet: sending "shell" creates one. Do it when the user wants something on every page (navigation, a header), or asks to move it there.
+- Moving per-page chrome into the shell (e.g. each page has its own copy of the sidebar): rebuild it once in the shell, then remove every copy: this page's with its own removeBlocks/layoutOps, the others' with "otherPages" (remove the blocks and the layout nodes that held them, so no empty column is left).`;
+
+/**
+ * "Available tools" section. With `withSchemas`, small catalogs include every input schema; large
+ * ones list tools compactly and the model fetches schemas with describe_tools (see toolCatalog.ts;
+ * the tool loop adds it when given the catalog).
+ */
 export function toolsSection(tools: ToolInfo[], withSchemas: boolean): string {
+  const compact = withSchemas && listsCompactly(tools);
   const list = tools
     .map((t) => {
-      const line = `- ${t.connection} / ${t.name} (${t.readOnly ? "read-only" : "WRITE"}): ${t.description}`;
-      return withSchemas ? `${line}\n  input: ${JSON.stringify(t.inputSchema)}` : line;
+      const access = t.readOnly ? "read-only" : "WRITE";
+      if (compact) return `- ${t.connection} / ${t.name} (${access}): ${shortDescription(t.description)}`;
+      const line = `- ${t.connection} / ${t.name} (${access}): ${t.description}`;
+      if (!withSchemas) return line;
+      const output = t.outputSchema ? `\n  output: ${JSON.stringify(t.outputSchema)}` : "";
+      return `${line}\n  input: ${JSON.stringify(t.inputSchema)}${output}`;
     })
     .join("\n");
+  const howTo = compact
+    ? `\nInput schemas aren't listed here. Before using a tool in a source, an inspect_tool call or an action, call ${DESCRIBE_TOOL.name} for it (several at once is fine) and follow its schema exactly.\n`
+    : "";
   const off = listUnavailableTools();
   const offSection =
     off.length > 0
       ? `\n\nOff (not usable; if the request needs one, decline and say how to turn it on: a write tool can be switched on in Connections on the home page, and to use it for page data, reconnect that service with "Read only" access): ${off.map((tool) => `${tool.connectionName} / ${tool.name}`).join(", ")}`
       : "";
-  return `# Available tools\n${list || "(none)"}${offSection}`;
+  return `# Available tools${howTo}\n${list || "(none)"}${offSection}`;
 }

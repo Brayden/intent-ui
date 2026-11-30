@@ -5,6 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Intent UI</title>
+    <script>
+      // Apply the saved colour mode before first paint (src/features/packs keeps it in sync after).
+      try {
+        var mode = localStorage.getItem("intent-ui:mode");
+        var dark = mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.mode = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root" class="isolate"></div>

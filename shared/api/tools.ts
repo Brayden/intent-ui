@@ -10,6 +10,8 @@ export type ToolInfo = {
   readOnly: boolean;
   /** Writes that may delete or overwrite things; the user confirms each call (ADR 0014). */
   destructive?: boolean;
+  /** JSON Schema of what the tool returns, when its connection says (page tools, ADR 0020). */
+  outputSchema?: Record<string, unknown>;
 };
 
 /** POST /api/tools/call — run one tool on a connection. */

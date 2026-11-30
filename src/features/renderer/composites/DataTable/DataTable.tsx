@@ -15,10 +15,10 @@ import { DataCell } from "./DataCell";
 import { useRowAction } from "./useRowAction";
 import { useRowSelection } from "./useRowSelection";
 
-type Column = { id: string; props: DataColumnProps; cellNodes: string[] };
+export type Column = { id: string; props: DataColumnProps; cellNodes: string[] };
 
 /** Reads the table's visible DataColumn child nodes, in order. Invalid columns are skipped. */
-function useColumns(childIds: string[] = [], scope: Scope): Column[] {
+export function useColumns(childIds: string[] = [], scope: Scope): Column[] {
   const { block } = useBlock();
   return childIds.flatMap((id) => {
     const node = block.nodes[id];

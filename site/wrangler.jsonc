@@ -3,13 +3,36 @@
   "name": "intent-ui-site",
   "account_id": "448b660e519f2aa8f8fbcb5cb6ff98af",
   "compatibility_date": "2026-11-01",
-  // Serves media with HTTP Range support so videos can be scrubbed (see worker/index.ts).
+  // Node APIs for the Intent UI server (async context); request signals stop generation when a client leaves.
+  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
+  // Workers Logs (console output, errors, request traces) in the dashboard, for every request.
+  // Lower head_sampling_rate if log volume gets expensive.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // The dashboard API, the managed Intent UI API, and media with HTTP Range support (see worker/index.ts).
   "main": "worker/index.ts",
+  // The site, docs and dashboard on intent-ui.com; the managed API (the SDK's default apiUrl) on
+  // api.intent-ui.com. Both need the intent-ui.com zone on this account.
+  "routes": [
+    { "pattern": "intent-ui.com", "custom_domain": true },
+    { "pattern": "api.intent-ui.com", "custom_domain": true }
+  ],
   "assets": {
     "binding": "ASSETS",
     // The built React app; client-side routes (/, /rfc) fall back to index.html.
     "not_found_handling": "single-page-application",
     // Only media goes through the Worker; everything else is served directly.
-    "run_worker_first": ["/*.mp4", "/*.webm"]
-  }
+    "run_worker_first": ["/*.mp4", "/*.webm", "/api/*", "/v1/*"]
+  },
+  // Accounts, projects and keys (CLOUD), and the managed API's storage, one set per project user.
+  "durable_objects": {
+    "bindings": [
+      { "name": "CLOUD", "class_name": "CloudDirectory" },
+      { "name": "WORKSPACES", "class_name": "WorkspaceStore" },
+      { "name": "DIRECTORY", "class_name": "WorkspaceDirectory" },
+      { "name": "CONNECTIONS", "class_name": "ConnectionsStore" }
+    ]
+  },
+  "migrations": [{ "tag": "cloud-v1", "new_sqlite_classes": ["CloudDirectory", "WorkspaceStore", "WorkspaceDirectory", "ConnectionsStore"] }]
+  // Secret: PROJECT_SECRETS_KEY, which encrypts projects' Anthropic keys (npx wrangler secret put
+  // PROJECT_SECRETS_KEY; locally in .dev.vars). No Anthropic key: every project brings its own.
 }

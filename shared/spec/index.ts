@@ -17,4 +17,5 @@ export * from "./resolve";
 export * from "./documentIssues";
 export * from "./pageChanges";
 export * from "./blank";
+export * from "./shell";
 export * from "./composeChanges";

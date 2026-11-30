@@ -12,6 +12,18 @@ const COLUMN_CLASSES: Record<Breakpoint, string> = {
   lg: "lg:grid-cols-(--cols-lg)",
   xl: "xl:grid-cols-(--cols-xl)",
 };
+/**
+ * A grid template only means something on a grid, so each breakpoint with tracks also turns the
+ * node into one there (a layout with `flex flex-col` and `lg` columns is a column below lg and a
+ * grid from lg up). Without this, tracks on a flex node were silently ignored.
+ */
+const DISPLAY_CLASSES: Record<Breakpoint, string> = {
+  base: "grid",
+  sm: "sm:grid",
+  md: "md:grid",
+  lg: "lg:grid",
+  xl: "xl:grid",
+};
 const ROW_CLASSES: Record<Breakpoint, string> = {
   base: "grid-rows-(--rows)",
   sm: "sm:grid-rows-(--rows-sm)",
@@ -26,15 +38,16 @@ const varName = (axis: "cols" | "rows", breakpoint: Breakpoint) =>
 /** Converts a node's grid template into classes + inline CSS variables. */
 export function gridStyle(grid?: GridTemplate): { className?: string; style?: CSSProperties } {
   if (!grid) return {};
-  const classes: string[] = [];
+  const classes = new Set<string>();
   const style: Record<string, string> = {};
   const apply = (axis: "cols" | "rows", tracks: Partial<Record<Breakpoint, string>> | undefined) => {
     for (const [breakpoint, value] of Object.entries(tracks ?? {}) as [Breakpoint, string][]) {
-      classes.push((axis === "cols" ? COLUMN_CLASSES : ROW_CLASSES)[breakpoint]);
+      classes.add(DISPLAY_CLASSES[breakpoint]);
+      classes.add((axis === "cols" ? COLUMN_CLASSES : ROW_CLASSES)[breakpoint]);
       style[varName(axis, breakpoint)] = value;
     }
   };
   apply("cols", grid.columns);
   apply("rows", grid.rows);
-  return { className: classes.join(" "), style: style as CSSProperties };
+  return { className: [...classes].join(" "), style: style as CSSProperties };
 }

@@ -16,7 +16,17 @@ export const SlotNodeSchema = z.object({
   grid: GridTemplateSchema.optional(),
 });
 
-export const LayoutNodeSchema = z.discriminatedUnion("kind", [HtmlNodeSchema, SlotNodeSchema]);
+/**
+ * Where the current page renders inside the app's shell (ADR 0024). Only the shell page's layout
+ * has one, exactly once.
+ */
+export const OutletNodeSchema = z.object({
+  kind: z.literal("outlet"),
+  className: ClassNameSchema.optional(),
+  grid: GridTemplateSchema.optional(),
+});
+
+export const LayoutNodeSchema = z.discriminatedUnion("kind", [HtmlNodeSchema, SlotNodeSchema, OutletNodeSchema]);
 
 /** An action fired by a component (RFC 0001 §8.4). */
 export const ActionSchema = z.object({
@@ -37,6 +47,7 @@ export const ComponentNodeSchema = z.object({
 });
 
 export type SlotNode = z.infer<typeof SlotNodeSchema>;
+export type OutletNode = z.infer<typeof OutletNodeSchema>;
 export type LayoutNode = z.infer<typeof LayoutNodeSchema>;
 export type ComponentNode = z.infer<typeof ComponentNodeSchema>;
 

@@ -312,7 +312,9 @@ These are enforced by the agent, not left to the model's judgment:
 5. **Dry-run at generation time.** Before a source or view is committed, the agent runs it
    against live data, validates the output against its schema, and checks for suspicious
    results (a column that's entirely `null` or `0`, an empty join). Failures go back to the
-   model for repair, or become a clarifying question.
+   model for repair, or become a clarifying question. Only what the change adds or replaces is
+   judged: a source it doesn't touch may fail on its own and never blocks it
+   ([ADR 0021](../decisions/0021-dry-runs-judge-only-what-changed.md)).
 6. **Saved fixtures.** The input sample and output from the dry run are stored with the
    expression, so later edits can be regression-checked without calling tools.
 7. **Bounded evaluation.** JSONata runs with a time budget and input size limit; an expression

@@ -1,0 +1,9 @@
+/* Kumo with Tailwind, for this site's own UI (the corner controls). Order matters. */
+@source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+@import "@cloudflare/kumo/styles/tailwind";
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  background: var(--color-kumo-canvas);
+}

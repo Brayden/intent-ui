@@ -1,0 +1,55 @@
+name: SDK
+
+on:
+  push:
+    branches: [main, sdk-scaffold]
+    tags: ["sdk-v*"]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run spec:check
+      - run: npm run sdk:pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-packages
+          path: dist/sdk/*.tgz
+
+  publish:
+    # Push a tag like sdk-v0.1.0 after bumping all three package versions to 0.1.0.
+    if: startsWith(github.ref, 'refs/tags/sdk-v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@v2
+      - run: npm ci
+      - run: npm run sdk:build
+      - name: Versions match the tag
+        run: |
+          want="${GITHUB_REF_NAME#sdk-v}"
+          for p in react server build-plugin; do
+            have=$(node -p "require('./packages/$p/package.json').version")
+            [ "$have" = "$want" ] || { echo "packages/$p is $have, tag is $want"; exit 1; }
+          done
+      - run: for p in react server build-plugin; do (cd packages/$p && npm publish --provenance); done
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

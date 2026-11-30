@@ -20,7 +20,32 @@ export function RouteValuesProvider({ route, children }: { route: RouteValues; c
 export function useRouteValues(): RouteValues {
   return useContext(RouteContext);
 }
+/** The page being shown (inside an app shell, the page in its outlet), for "you are here" links. */
+export type CurrentPage = { id: string; intentId?: string };
+const CurrentPageContext = createContext<CurrentPage | null>(null);
+
+export function CurrentPageProvider({ page, children }: { page: CurrentPage; children: ReactNode }) {
+  return <CurrentPageContext.Provider value={page}>{children}</CurrentPageContext.Provider>;
+}
+
+export function useCurrentPage(): CurrentPage | null {
+  return useContext(CurrentPageContext);
+}
+
 const BlockContext = createContext<BlockRuntime | null>(null);
+const DraftContext = createContext(false);
+
+/**
+ * Marks a page that's still being written (ADR 0017): nodes that haven't arrived, or can't
+ * render yet, show placeholders instead of errors.
+ */
+export function DraftProvider({ draft, children }: { draft: boolean; children: ReactNode }) {
+  return <DraftContext.Provider value={draft}>{children}</DraftContext.Provider>;
+}
+
+export function useIsDraft(): boolean {
+  return useContext(DraftContext);
+}
 
 export function DispatchProvider({ dispatch, children }: { dispatch: ActionDispatcher; children: ReactNode }) {
   return <DispatchContext.Provider value={dispatch}>{children}</DispatchContext.Provider>;
@@ -28,6 +53,11 @@ export function DispatchProvider({ dispatch, children }: { dispatch: ActionDispa
 
 export function BlockProvider({ runtime, children }: { runtime: BlockRuntime; children: ReactNode }) {
   return <BlockContext.Provider value={runtime}>{children}</BlockContext.Provider>;
+}
+
+/** The action dispatcher, or null outside `DispatchProvider` (e.g. a static preview). */
+export function useOptionalDispatch(): ActionDispatcher | null {
+  return useContext(DispatchContext);
 }
 
 /** Returns the action dispatcher. Must be rendered inside `DispatchProvider`. */
@@ -47,9 +77,11 @@ export function useBlock(): BlockRuntime {
 /** Status of the inputs a field requires: the worst status wins; incomplete if any is. */
 export function useInputStatus(requires: string[] = []) {
   const { view } = useBlock();
+  const draft = useIsDraft();
   const inputs = requires.map((alias) => view.inputs[alias]).filter((input) => input !== undefined);
   return {
-    loading: inputs.some((input) => input.status === "loading"),
+    // A block still being written has no data yet: it's loading, not empty (ADR 0017).
+    loading: inputs.some((input) => input.status === "loading") || (draft && view.data === null),
     failed: inputs.some((input) => input.status === "error" || input.status === "auth_required"),
     complete: inputs.every((input) => input.complete !== false),
   };

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 
-/** Client-side navigation without a full reload. */
+/** Client-side navigation without a full reload. A `#hash` is scrolled to by the page once it renders. */
 export function navigate(path: string): void {
-  if (path === window.location.pathname) return;
-  window.history.pushState(null, "", path);
+  const url = new URL(path, window.location.href);
+  const target = url.pathname + url.search + url.hash;
+  if (target === window.location.pathname + window.location.search + window.location.hash) return;
+  window.history.pushState(null, "", target);
   window.dispatchEvent(new PopStateEvent("popstate"));
-  window.scrollTo(0, 0);
+  if (!url.hash) window.scrollTo(0, 0);
 }
 
 /** The current pathname, kept in sync with back/forward and `navigate`. */

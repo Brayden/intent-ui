@@ -2,6 +2,9 @@ import { Empty, LinkButton } from "@cloudflare/kumo";
 import { useEffect } from "react";
 import { SiteFooter } from "./components/SiteFooter";
 import { SiteHeader } from "./components/SiteHeader";
+import { DashboardApp } from "./dashboard/DashboardApp";
+import { DocsPage } from "./docs/DocsPage";
+import { findDoc } from "./docs/nav";
 import { HomePage } from "./pages/HomePage";
 import { RfcPage } from "./pages/RfcPage";
 import { onInternalClick, usePathname } from "./router";
@@ -13,9 +16,11 @@ const TITLES: Record<string, string> = {
 
 export default function App() {
   const pathname = usePathname().replace(/\/+$/, "") || "/";
+  const doc = pathname === "/docs" || pathname.startsWith("/docs/") ? findDoc(pathname) : null;
+  const dashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   useEffect(() => {
-    document.title = TITLES[pathname] ?? "Not found · Intent UI";
-  }, [pathname]);
+    if (!doc && !dashboard) document.title = TITLES[pathname] ?? "Not found · Intent UI"; // docs and dashboard set their own
+  }, [pathname, doc, dashboard]);
 
   return (
     // The frame (see .hatch in index.css): a bordered column over a cross-hatched page.
@@ -23,7 +28,11 @@ export default function App() {
       <div className="mx-auto flex min-h-screen max-w-6xl flex-col bg-kumo-canvas min-[72rem]:border-x min-[72rem]:border-kumo-line">
         <SiteHeader />
         <div className="flex-1">
-          {pathname === "/" ? (
+          {dashboard ? (
+            <DashboardApp pathname={pathname} />
+          ) : doc ? (
+            <DocsPage doc={doc} />
+          ) : pathname === "/" ? (
             <HomePage />
           ) : pathname === "/rfc" ? (
             <RfcPage />

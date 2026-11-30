@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { WorkspaceSchema } from "../../../shared/spec";
+import { CATALOG_VERSION, WorkspaceSchema } from "../../../shared/spec";
 import { teamTable } from "./teamTable";
 
 type StatInput = { alias: string; source: string };
@@ -19,7 +19,7 @@ const statBlock = (id: string, order: number, label: string, hint: string, input
  */
 const spec: z.input<typeof WorkspaceSchema> = {
   specVersion: 0,
-  catalogVersion: "kumo@2.17",
+  catalogVersion: CATALOG_VERSION,
   pages: {
     team: {
       id: "team",

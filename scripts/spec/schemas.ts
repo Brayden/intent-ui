@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { ChangeOpSchema, ChangeSchema, IAP_VERSION, IapDocumentSchema, TemplateSchema } from "../../shared/api";
-import { CATALOG } from "../../shared/catalog";
+import { allowedChildren, CATALOG } from "../../shared/catalog";
+import { KUMO_VERSION } from "../../shared/spec";
 import {
   ActionSchema,
   BlockFrameSchema,
@@ -36,7 +37,7 @@ import {
 } from "../../shared/spec";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const BASE = "https://intent-ui.dev/spec/" + IAP_VERSION;
+const BASE = "https://intent-ui.com/spec/" + IAP_VERSION;
 const check = process.argv.includes("--check");
 
 /** Named definitions, so the published schemas read like the RFC (`#/$defs/Page`, not `__schema3`). */
@@ -86,7 +87,7 @@ function catalogDocument() {
           {
             description: spec.description,
             props,
-            children: spec.children === undefined ? "none" : typeof spec.children === "string" ? spec.children : [spec.children.only],
+            children: spec.children === undefined ? "none" : typeof spec.children === "string" ? spec.children : allowedChildren(spec),
             ...(spec.parent ? { parent: spec.parent } : {}),
             ...(spec.childLimits ? { childLimits: spec.childLimits } : {}),
             ...(spec.action ? { action: spec.action } : {}),
@@ -95,7 +96,7 @@ function catalogDocument() {
         ];
       }),
   );
-  return { $schema: `${BASE}/catalog.schema.json`, id: "kumo", version: "2.17", components };
+  return { $schema: `${BASE}/catalog.schema.json`, id: "kumo", version: KUMO_VERSION, components };
 }
 
 const catalogSchema = {
@@ -141,7 +142,7 @@ const outputs: Record<string, unknown> = {
     description: "An edit to an IAP document (RFC 0003 §11.3).",
   },
   "docs/spec/schema/catalog.schema.json": catalogSchema,
-  "docs/spec/catalogs/kumo-2.17.json": catalogDocument(),
+  [`docs/spec/catalogs/kumo-${KUMO_VERSION}.json`]: catalogDocument(),
 };
 
 let stale = 0;

@@ -48,7 +48,7 @@ export async function handleEmit(
   const parsed = EmitInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, issues: zodIssues(parsed.error) };
   const { summary, ...tree } = parsed.data;
-  const issues = [...validateBlockTree(tree, { overlay: true }), ...lintDialogActions(tree), ...validateActions(tree, tools)];
+  const issues = [...validateBlockTree(tree, { overlay: true, generated: true }), ...lintDialogActions(tree), ...validateActions(tree, tools)];
   if (issues.length > 0) return { ok: false, issues };
   const usage = collectClasses([tree]);
   const brand = await styleIssues(styles, usage);

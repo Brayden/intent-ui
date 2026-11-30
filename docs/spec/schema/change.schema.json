@@ -315,6 +315,24 @@
         },
         {
           "$ref": "#/$defs/SlotNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "outlet"
+            },
+            "className": {
+              "type": "string"
+            },
+            "grid": {
+              "$ref": "#/$defs/GridTemplate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
         }
       ]
     },
@@ -1228,7 +1246,7 @@
       ]
     }
   },
-  "$id": "https://intent-ui.dev/spec/0.1/change.schema.json",
+  "$id": "https://intent-ui.com/spec/0.1/change.schema.json",
   "title": "IAP change",
   "description": "An edit to an IAP document (RFC 0003 §11.3)."
 }
