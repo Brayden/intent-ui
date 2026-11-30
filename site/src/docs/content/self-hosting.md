@@ -81,12 +81,12 @@ That's the whole server. Later you can give it your own API as tools
 ### Install
 
 ```bash
-npm install @intent-ui/react @cloudflare/kumo @phosphor-icons/react
+npm install @intent-ui/react @cloudflare/kumo @phosphor-icons/react echarts
 npm install -D @intent-ui/build-plugin
 ```
 
-Generated pages can draw charts. If you want that, add `echarts` too; it's loaded only when a page
-has a chart.
+ECharts is downloaded only when a generated page draws a chart, but your bundler needs it
+installed to build.
 
 ### Tag your components
 

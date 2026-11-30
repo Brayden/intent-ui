@@ -5,7 +5,8 @@ released together with the same version.
 
 ## 0.1.0
 
-The first public release.
+The first public release, MIT licensed. The document format (IAP 0.1) and the API may still change
+before 1.0.
 
 **Breaking changes from the preview builds**
 
@@ -13,12 +14,16 @@ The first public release.
   `/intent-ui/api` on both the handler and the provider.
 - Element ids are hashed (`<hash>.<n>`) instead of containing source paths. Customizations made
   with preview builds won't find their targets.
+- `echarts` is a required peer dependency of `@intent-ui/react` (it's still downloaded only when a
+  page draws a chart, but bundlers need it installed).
 
 **New**
 
 - Whole-app generation: `<GeneratedPage app basePath="/">` makes everything on screen generated,
   including navigation and a header, in an app shell shared by every page. Ask for navigation in
-  ⌘K, or right-click it to change it.
+  ⌘K, or right-click it to change it. Documents made without `app` can be converted from ⌘K.
+- App-wide values: a control in the app shell (an account switcher, say) can set a value that
+  every page reads and every link keeps, in the URL.
 - Brand tokens: map Kumo's tokens to your own CSS variables (dashboard, or the server's
   `brandTokens`). The SDK's stylesheet now applies only to Intent UI's own elements, includes a
   scoped reset, and holds up against your global element styles.

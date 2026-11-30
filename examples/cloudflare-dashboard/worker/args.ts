@@ -30,7 +30,7 @@ export function withInput(args: Record<string, unknown>): Record<string, unknown
  * The call's arguments with this site's account filled in. Cloudflare's tools take an `account_id`
  * when the token can see more than one account, and fail without one; the model shouldn't have
  * to guess it, so the configured account is the default and the model can still pass another
- * (e.g. the account an app-wide param picked, ADR 0025).
+ * (e.g. the account the header's account switcher picked).
  */
 export function withAccount(schema: Record<string, unknown>, args: Record<string, unknown>, accountId: string | undefined): Record<string, unknown> {
   const properties = schema.properties;

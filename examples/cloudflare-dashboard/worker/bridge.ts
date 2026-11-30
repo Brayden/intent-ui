@@ -1,15 +1,20 @@
-import { PAGE_TOOL_DESCRIPTION_LIMIT } from "../../../shared/api/pageTools";
-import { McpClient, type McpTool } from "../../../worker/mcp/client";
 import { acceptsInput, INPUT_GUIDE, withAccount, withInput } from "./args";
+import { McpClient, type McpTool } from "./mcpClient";
 
 /*
  * Cloudflare's API MCP server (code mode: `search` the OpenAPI spec, `execute` code against the
- * API) exposed as this site's own page tools (ADR 0020). It runs on the site's server, with the
- * site's Cloudflare API tokens, which never reach the browser. Reads and writes are separate tools
- * with separate tokens, so Intent UI can use reads for page data and run writes only from a click.
+ * API) exposed as this site's own page tools. It runs on the site's server (worker/index.ts), with
+ * the site's Cloudflare API tokens, which never reach the browser. Reads and writes are separate
+ * tools with separate tokens, so Intent UI uses reads for page data and runs writes only from a click.
  */
 
 export const CLOUDFLARE_MCP_URL = "https://mcp.cloudflare.com/mcp";
+
+/**
+ * Longest description Intent UI accepts for a page tool (`PAGE_TOOL_DESCRIPTION_LIMIT` in the SDK).
+ * A longer one is skipped, so descriptions are cut to fit.
+ */
+export const PAGE_TOOL_DESCRIPTION_LIMIT = 16_000;
 
 /** The page tools this site offers, as the browser sees them (no `execute`; the page adds it). */
 export type BridgeTool = {

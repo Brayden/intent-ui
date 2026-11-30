@@ -18,9 +18,13 @@ Then, on the project:
 ## 2. Install and tag your components
 
 ```bash
-npm install @intent-ui/react @cloudflare/kumo @phosphor-icons/react
+npm install @intent-ui/react @cloudflare/kumo @phosphor-icons/react echarts
 npm install -D @intent-ui/build-plugin
 ```
+
+React 18 or 19, and Kumo 2.19 or later. ECharts is downloaded only when a generated page draws a
+chart, but your bundler needs it installed. You don't need Tailwind: `@intent-ui/react/styles.css`
+(step 3) brings Intent UI's own styles, scoped to its elements, so it never restyles your app.
 
 The build plugin gives every JSX element a stable id, so users can target any of them:
 
@@ -111,11 +115,32 @@ your own components.
 - Generation on your Anthropic key, with the model you choose (default `claude-opus-5-5`) and a
   daily generation limit you set as a guard on your bill (200 to start). **Usage** shows
   generations and tokens per day. Loading and refreshing pages don't call the model.
-- Not yet: your own API as tools, and your own component types (both need the server to know
-  about them). For those, [self-host](/docs/self-hosting) for now.
+- Your own API as tools: pass `tools` to the provider, or register them with WebMCP, and generated
+  UI reads and acts on your product's data from the user's browser
+  ([Your site's tools](/docs/your-sites-tools)). Writes only run when a user clicks.
+- Not yet: your own component *types* (the server has to know their schemas). Binding the built-in
+  types to your components works on the managed API; for new types,
+  [self-host](/docs/self-hosting) for now.
+
+## Troubleshooting
+
+| What you see | Why, and the fix |
+|---|---|
+| Right-click shows the browser's menu; nothing is editable | The build plugin isn't running: check `intentUI()` is in `vite.config.ts`, before `react()`, and restart the dev server. Elements need a `data-iui-id` attribute (inspect one). Shift+right-click always shows the browser's menu. |
+| Requests fail with "This publishable key can't be used from …" (403) | Add the exact origin to the project's **Allowed origins**, including the port: `http://localhost:5173` and `http://127.0.0.1:5173` are different origins. |
+| "This project has no Anthropic API key yet" (402) | Paste a key on the project in the dashboard. |
+| "reached its daily generation limit" (429) | Raise the project's daily limit in the dashboard; it resets at midnight UTC. |
+| Generated UI looks unstyled | Import `@intent-ui/react/styles.css` once, e.g. in `main.tsx`. |
+| The build fails with `Could not resolve "echarts/…"` | `npm install echarts` (a peer dependency, even if you never draw charts). |
+
+The console logs everything else as `[intent-ui] Couldn't …`; pass `onError` to the provider to
+send those to your own error tracking.
 
 ## Next steps
 
-- Let users build whole pages: [Generated pages](/docs/generated-pages).
+- Try it on real data: the [Cloudflare dashboard starter](https://github.com/Brayden/intent-ui/tree/main/examples/cloudflare-dashboard)
+  is a dashboard you build by describing it, from your own Cloudflare account. Paste a publishable
+  key and a read-only Cloudflare API token, and run it; it deploys as a Worker.
+- Let users build whole pages, or make your whole app generated: [Generated pages](/docs/generated-pages).
 - Mark areas that must not change: [Customizing your pages](/docs/customizing-pages#protected-areas).
 - Before launch: [Security and privacy](/docs/security).

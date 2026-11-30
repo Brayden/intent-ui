@@ -14,6 +14,9 @@ A document describes one user's generated pages:
   that shapes its data into exactly what the components show.
 - **Sources** are where data comes from: a tool on your API or a connected service, static data,
   or web research. Blocks name the sources they read.
+- An app can have a **shell**: a page that frames every other page (navigation, a header), with an
+  outlet where the current page renders. Its params are app-wide, like a selected account
+  ([Generated pages](/docs/generated-pages#make-your-whole-app-generated)).
 
 ```jsonc
 {

@@ -27,5 +27,7 @@
     "examples/*/src",
     "src",
     "shared"
-  ]
+  ],
+  // A standalone starter on the published packages: typechecked in its own folder (npm run typecheck).
+  "exclude": ["examples/cloudflare-dashboard"]
 }

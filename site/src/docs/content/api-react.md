@@ -4,8 +4,8 @@
 npm install @intent-ui/react @cloudflare/kumo @phosphor-icons/react
 ```
 
-Peer dependencies: React 18 or 19, `@cloudflare/kumo`, `@phosphor-icons/react`, and optionally
-`echarts` (charts). The module is client-only (`"use client"`) and safe to render on the server.
+Peer dependencies: React 18 or 19, `@cloudflare/kumo`, `@phosphor-icons/react` and `echarts`
+(downloaded only when a page draws a chart, but your bundler needs it installed). The module is client-only (`"use client"`) and safe to render on the server.
 
 ## IntentUIProvider
 

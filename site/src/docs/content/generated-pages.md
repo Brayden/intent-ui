@@ -42,6 +42,36 @@ Listing a user's views and naming them is up to your app: keep the ids you get f
 as in the example host's sidebar. To delete one, call `deleteGeneratedPage(id)` and drop it from
 your list.
 
+## Make your whole app generated
+
+Pass `app` and mount it at your root, and everything on screen is generated, navigation and header
+included. Users start from a blank page and describe the app they want ("a dashboard with a
+sidebar: Overview, Workers, Zones"):
+
+```tsx
+<GeneratedPage app basePath="/" id={siteId} onCreate={saveSiteId} title="Home" />
+```
+
+An app document has an **app shell**: one layout that frames every page, with an outlet where the
+current page renders. What belongs on every page (a sidebar, a top bar, an account switcher, a
+footer) goes in the shell, so it's built once and stays the same as users move around.
+
+- **Navigation.** Sidebar links go to pages that exist, or to sections that don't yet: those are
+  built the first time someone clicks them. A link to the page being shown is marked as current
+  automatically.
+- **Changing it.** Right-click the sidebar or header to change it, or ask in ⌘K ("add a Settings
+  link to the sidebar"). A request can change the shell and the current page together.
+- **App-wide choices.** A control in the shell can set a value every page reads, such as the
+  selected account: it's kept in the URL (`?account=…`), carried to every page you open, and data
+  reloads when it changes. Ask for it ("when the account changes, load every page's data for that
+  account").
+- **Existing documents.** A document made without `app` has no shell: if it has navigation, each
+  page has its own copy. Ask in ⌘K to "move the sidebar into the app shell and remove it from every
+  page", and it's converted. Until then the SDK logs a warning on load.
+
+Keep a way into Intent UI's settings outside the generated app, for example a small button that
+calls `useIntentUI().openSettings()`, so users can always reach connections and the master switch.
+
 ## Building with the command menu
 
 On a generated page, ⌘K (Ctrl+K) opens the command menu: describe a page or a change and it's

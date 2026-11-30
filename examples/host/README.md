@@ -84,10 +84,12 @@ Try: "a table of my Workers with when each was last deployed", "my zones with th
 "add a Purge cache button to each zone" (with a write token).
 
 Page values (a form's fields, the clicked item, route values) reach the code as data: they're
-passed next to `code` and the bridge hands them to it as its parameter (`async (input) => …`,
-`cloudflare/args.ts`), so a "Create D1 database" form can send what the user typed without it
-ever becoming part of the code.
+passed next to `code` and the bridge hands them to it as its parameter (`async (input) => …`), so a
+"Create D1 database" form can send what the user typed without it ever becoming part of the code.
 
-How it's built: `cloudflare/bridge.ts` maps Cloudflare's tools to the site's (reads with the read token,
-`execute` split into a read and a write tool, page values passed in by `cloudflare/args.ts`), `cloudflare/vitePlugin.ts` serves them from the dev
-server (`/acme-api/cloudflare/*`), and `src/cloudflare.ts` turns them into page tools.
+How it's built: the bridge is the one from the
+[Cloudflare dashboard template](../cloudflare-dashboard) (`examples/cloudflare-dashboard/worker/bridge.ts`
+and `args.ts`), which maps Cloudflare's tools to the site's (reads with the read token, `execute`
+split into a read and a write tool). Here `cloudflare/vitePlugin.ts` serves it from the dev server
+(`/acme-api/cloudflare/*`) and `src/cloudflare.ts` turns it into page tools. The template serves it
+from a Worker instead, so it can be deployed.

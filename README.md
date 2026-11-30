@@ -97,9 +97,11 @@ site/                 the public RFC website (its own package)
 packages/             SDK for embedding in Cloudflare-hosted React apps: @intent-ui/react, @intent-ui/server,
                       @intent-ui/build-plugin (see packages/README.md; `npm run sdk:build`)
 examples/host/        a blank-slate site built entirely with the SDK (`npm run dev:example`)
+examples/cloudflare-dashboard/  starter: a Cloudflare dashboard on your real account (Vite + Worker,
+                      published packages; copy it with `npx degit Brayden/intent-ui/examples/cloudflare-dashboard`)
 skills/               Project skills Claude follows while building (see CLAUDE.md)
 ```
 
 ## License
 
-The SDK packages in `packages/` are MIT licensed (see [LICENSE](LICENSE)).
+The SDK packages in `packages/` and the examples are MIT licensed (see [LICENSE](LICENSE)).

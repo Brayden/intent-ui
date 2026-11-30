@@ -15,8 +15,9 @@ until they ask for it.
 - **Change any page.** Right-click an element, describe the change, and it's applied in place:
   hidden, replaced, or with new UI next to it. Replaced UI reads the original's live content, so
   it follows your data.
-- **Generate whole pages.** On a route you choose, users describe a page (⌘K) and get a real one,
-  with data from your API and the services they connect.
+- **Generate whole pages, or a whole app.** On a route you choose, users describe a page (⌘K) and
+  get a real one, with data from your API and the services they connect. Or make everything on
+  screen generated, navigation included.
 - **Click into what doesn't exist yet.** Generated buttons and rows can carry an *intent*: the first
   click generates that UI (a dialog, a detail page), and every click after reuses it instantly.
 - **Turn it all off.** A master switch shows your product exactly as you ship it.

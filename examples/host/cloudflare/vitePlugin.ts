@@ -1,5 +1,6 @@
 import { loadEnv, type Plugin } from "vite";
-import { createCloudflareBridge } from "./bridge";
+// The same bridge as the Cloudflare dashboard template, served here by the dev server.
+import { createCloudflareBridge } from "../../cloudflare-dashboard/worker/bridge";
 
 /*
  * The example site's backend for its Cloudflare tools, as dev-server routes (a real site would

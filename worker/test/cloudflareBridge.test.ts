@@ -1,7 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { PAGE_TOOL_DESCRIPTION_LIMIT, PageToolSchema } from "../../../shared/api/pageTools";
-import { withAccount, withInput } from "./args";
-import { describeTool } from "./bridge";
+import { PAGE_TOOL_DESCRIPTION_LIMIT as SDK_LIMIT, PageToolSchema } from "../../shared/api/pageTools";
+import { withAccount, withInput } from "../../examples/cloudflare-dashboard/worker/args";
+import { describeTool, PAGE_TOOL_DESCRIPTION_LIMIT } from "../../examples/cloudflare-dashboard/worker/bridge";
+
+/* The Cloudflare dashboard template's bridge (examples/cloudflare-dashboard/worker). */
+
+it("keeps the template's description limit in step with the SDK's", () => {
+  expect(PAGE_TOOL_DESCRIPTION_LIMIT).toBe(SDK_LIMIT);
+});
 
 describe("describeTool", () => {
   it("keeps the guide first and fits a long upstream description in the limit", () => {

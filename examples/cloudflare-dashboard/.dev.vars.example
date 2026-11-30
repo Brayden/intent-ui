@@ -1,0 +1,7 @@
+# Copy to .dev.vars (local secrets for the Worker; never committed).
+# A read-only Cloudflare API token: My Profile → API Tokens → Create Token → "Read all resources".
+CLOUDFLARE_API_TOKEN=
+# Optional: a token that can change things, for actions you click (you confirm each run).
+CLOUDFLARE_WRITE_TOKEN=
+# Optional: the account used when a call doesn't pick one (dashboard URL: dash.cloudflare.com/<id>).
+CLOUDFLARE_ACCOUNT_ID=

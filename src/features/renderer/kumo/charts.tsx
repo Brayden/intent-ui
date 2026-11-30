@@ -6,7 +6,7 @@ import { useInputStatus } from "../context";
 
 /*
  * Chart catalog types. ECharts is large, so the implementations load on first use: pages without
- * charts never download it. Needs the `echarts` package (Kumo's peer dependency).
+ * charts never download it. Needs the `echarts` package installed (a peer dependency of the SDK).
  */
 
 const charts = () => import("./chartsImpl");
