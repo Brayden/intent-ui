@@ -20,6 +20,18 @@ export function RouteValuesProvider({ route, children }: { route: RouteValues; c
 export function useRouteValues(): RouteValues {
   return useContext(RouteContext);
 }
+/** The page being shown (inside an app shell, the page in its outlet), for "you are here" links. */
+export type CurrentPage = { id: string; intentId?: string };
+const CurrentPageContext = createContext<CurrentPage | null>(null);
+
+export function CurrentPageProvider({ page, children }: { page: CurrentPage; children: ReactNode }) {
+  return <CurrentPageContext.Provider value={page}>{children}</CurrentPageContext.Provider>;
+}
+
+export function useCurrentPage(): CurrentPage | null {
+  return useContext(CurrentPageContext);
+}
+
 const BlockContext = createContext<BlockRuntime | null>(null);
 const DraftContext = createContext(false);
 

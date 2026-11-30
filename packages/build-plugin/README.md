@@ -28,3 +28,7 @@ do if they pass unknown props through.
 
 Editing inside a component can shift its ids. Customizations keep a fingerprint of their target
 (tag and text), and the SDK re-finds it within the same component, or reports it as orphaned.
+
+## License
+
+MIT

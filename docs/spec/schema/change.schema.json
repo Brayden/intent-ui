@@ -315,6 +315,24 @@
         },
         {
           "$ref": "#/$defs/SlotNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "outlet"
+            },
+            "className": {
+              "type": "string"
+            },
+            "grid": {
+              "$ref": "#/$defs/GridTemplate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
         }
       ]
     },

@@ -532,3 +532,5 @@ phase can run in parallel.
 - [ADR 0021: Dry runs judge only what a change adds](../decisions/0021-dry-runs-judge-only-what-changed.md)
 - [ADR 0022: A product's design rules (DESIGN.md) in every prompt](../decisions/0022-design-rules.md)
 - [ADR 0023: Brand tokens, and Intent UI's styles kept to its own elements](../decisions/0023-brand-tokens-and-style-isolation.md)
+- [ADR 0024: An app shell, so the whole screen can be generated](../decisions/0024-app-shell.md)
+- [ADR 0025: App-wide params on the shell](../decisions/0025-app-wide-params.md)

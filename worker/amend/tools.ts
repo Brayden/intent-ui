@@ -16,7 +16,7 @@ import {
   hasPageChanges,
   PageChangesSchema,
   type BlockOp,
-  type PageChanges, pickRoute, routeWriteIssues, dryRunRoute, PageParamSchema, type PageParam } from "../../shared/spec";
+  type PageChanges, shellIssues, withAppParams, pickRoute, routeWriteIssues, dryRunRoute, PageParamSchema, type PageParam } from "../../shared/spec";
 import type { ToolDefinition } from "../llm/anthropic";
 import type { LoopOutcome } from "../llm/toolLoop";
 import { sourceIssues } from "../data/checkSources";
@@ -123,13 +123,20 @@ async function dataChange(
   const original = applied.workspace.pages[block.page];
   const page = original && pageParams ? { ...original, params: pageParams } : original;
   const next = page ? { ...applied.workspace, pages: { ...applied.workspace.pages, [page.id]: page } } : applied.workspace;
-  const route = page ? dryRunRoute(page, pickRoute(page, request.route)).values : {};
+  const routed = withAppParams(next, page);
+  const route = routed ? dryRunRoute(routed, pickRoute(routed, request.route)).values : {};
   const { views, results } = await computePage(next, block.page, route);
   // Only sources this change adds or replaces are judged: others may fail on their own (ADR 0021).
   issues.push(...changedSourceIssues(next, results, new Set(sources.map((source) => source.id))));
   if (views[blockId]?.error) issues.push(`the block's view failed: ${views[blockId]?.error}`);
   issues.push(...emptyFetchIssues(sources, results));
   return issues.length > 0 ? { issues } : { issues: [], views };
+}
+
+/** The workspace with one page's params replaced. */
+function paramsApplied(workspace: Workspace, pageId: string, params: Record<string, PageParam>): Workspace {
+  const page = workspace.pages[pageId];
+  return page ? { ...workspace, pages: { ...workspace.pages, [pageId]: { ...page, params } } } : workspace;
 }
 
 export async function handleApply(input: unknown, request: AmendRequest, ctx: ApplyContext): Promise<LoopOutcome<AmendResponse>> {
@@ -140,9 +147,19 @@ export async function handleApply(input: unknown, request: AmendRequest, ctx: Ap
   const hasData = sources.length > 0 || data !== undefined;
   if (ops.length === 0 && !hasPage && !hasData && !pageParams) return { ok: false, issues: ["apply_changes made no changes"] };
   if (pageParams && (request.kind !== "block" || !request.page)) return { ok: false, issues: ["pageParams can only change for blocks on a page"] };
+  // New params must keep the document valid: the shell's are app-wide and optional, and pages
+  // can't redeclare them (ADR 0025). Checked here, so a bad change is never saved.
+  const withParams = pageParams && ctx.workspace && request.page ? paramsApplied(ctx.workspace, request.page.id, pageParams) : ctx.workspace;
+  if (pageParams && withParams) {
+    const issues = shellIssues(withParams);
+    if (issues.length > 0) return { ok: false, issues };
+  }
 
-  // Checks see the page's params as they'll be after this change.
-  const checked = pageParams && request.page ? { ...request, page: { ...request.page, params: Object.keys(pageParams) } } : request;
+  // Checks see the page's params as they'll be after this change, plus the app-wide ones.
+  const checked =
+    pageParams && request.page && withParams
+      ? { ...request, page: { ...request.page, params: Object.keys(withAppParams(withParams, withParams.pages[request.page.id])?.params ?? pageParams) } }
+      : request;
   const changes = hasPage ? page : undefined;
   const issues = [...blockIssues(checked, ops, ctx.tools), ...(changes ? pageIssues(checked, changes, ctx.tools) : [])];
   if (issues.length > 0) return { ok: false, issues };

@@ -64,6 +64,11 @@ export const WorkspaceSchema = z.object({
   specVersion: z.literal(SPEC_VERSION),
   catalogVersion: z.string(),
   pages: z.record(z.string(), PageSchema),
+  /**
+   * The page that frames every other page: the app's own chrome (navigation, header), with an
+   * `outlet` layout node where the current page renders (ADR 0024). Absent: pages stand alone.
+   */
+  shell: z.string().optional(),
   blocks: z.record(z.string(), BlockSchema),
   sources: z.record(z.string(), SourceSchema),
 });

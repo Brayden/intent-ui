@@ -6,7 +6,7 @@ import { Empty } from "@cloudflare/kumo/components/empty";
 import { Text } from "@cloudflare/kumo/components/text";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { DraftStreamEvent, Template, WorkspaceResponse } from "../../../../shared/api";
-import { missingParams as missingRouteParams, pickRoute, routeDependentBlocks, routeFromItem, type Block } from "../../../../shared/spec";
+import { appValues, contentPages, homePageId as firstPageId, isShell, withAppParams, missingParams as missingRouteParams, pickRoute, routeDependentBlocks, routeFromItem, type Block } from "../../../../shared/spec";
 import { useAppPaths } from "../../../app/paths";
 import { ChangePrompt, useAmend } from "../../amend";
 import { CommandMenu, useCommandShortcut, useShortcut } from "../../command";
@@ -35,7 +35,8 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
   const shortcut = useShortcut().label;
   const { workspace, replaceBlockTree, setBlockUi, applyPage, applyCompose, applyBlockDataChange, replaceSource, addPage, setPageParams } =
     useWorkspace(stored.spec);
-  const homePageId = Object.keys(workspace.pages)[0] ?? "home";
+  // The app shell isn't a page of its own: it frames the others (ADR 0024).
+  const homePageId = firstPageId(workspace) ?? "home";
   const pageId = requestedPageId ?? homePageId;
   // Pages being written, by page id (ADR 0017): a compose on an existing page, or a generated page
   // that won't exist until its result. Drafts render but are never saved.
@@ -43,15 +44,31 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
   const draft = drafts[pageId] ?? null;
   const shown = useMemo(() => (draft ? draftWorkspace(workspace, pageId, draft) : workspace), [draft, workspace, pageId]);
   const generating = draft !== null && !workspace.pages[pageId];
-  const page = shown.pages[pageId];
-  const route = useMemo(() => pickRoute(page, params), [page, params]);
-  const missingParams = page && !draft ? missingRouteParams(page, route) : [];
+  const page = isShell(shown, pageId) ? undefined : shown.pages[pageId];
+  // Routing sees the page's own params plus the app-wide ones from the shell (ADR 0025).
+  const routed = useMemo(() => withAppParams(shown, page), [shown, page]);
+  const route = useMemo(() => pickRoute(routed, params), [routed, params]);
+  const missingParams = routed && !draft ? missingRouteParams(routed, route) : [];
+  // App-wide values (e.g. the selected account) go along to every page this one leads to.
+  const carried = useRef<Record<string, string>>({});
+  carried.current = appValues(workspace, route);
+  const pageUrl = useCallback(
+    (target: string, values: Record<string, string> = {}) => paths.page(stored.id, target, { ...carried.current, ...values }),
+    [paths, stored.id],
+  );
   const currentPage = useRef(pageId);
   currentPage.current = pageId;
   const { status, flush } = useAutosave(stored.id, workspace, stored.version);
   // Snapshots are per block, so pages with params (different data per URL) start without them.
+  // The shell's params are app-wide: the server only saves its views for their default (ADR 0025).
   const snapshots = useMemo(
-    () => Object.fromEntries(Object.entries(stored.views).filter(([id]) => Object.keys(stored.spec.pages[stored.spec.blocks[id]?.page ?? ""]?.params ?? {}).length === 0)),
+    () =>
+      Object.fromEntries(
+        Object.entries(stored.views).filter(([id]) => {
+          const owner = stored.spec.blocks[id]?.page ?? "";
+          return isShell(stored.spec, owner) || Object.keys(stored.spec.pages[owner]?.params ?? {}).length === 0;
+        }),
+      ),
     [stored],
   );
   const routeBlocks = useMemo(() => routeDependentBlocks(workspace, pageId), [workspace, pageId]);
@@ -84,8 +101,8 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
   );
 
   const goTo = useCallback(
-    (target: string, values: Record<string, string> = {}) => paths.navigate(paths.page(stored.id, target, values)),
-    [stored.id, paths],
+    (target: string, values: Record<string, string> = {}) => paths.navigate(pageUrl(target, values)),
+    [pageUrl, paths],
   );
 
   /** Sets a route param of the current page (a search box, a filter): the URL changes, data follows (ADR 0013). */
@@ -131,10 +148,10 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
             updateDraft(builtId, event);
             if (first) {
               rememberBuild(stored.id, builtId, request);
-              paths.navigate(paths.page(stored.id, builtId, event.route ?? {}));
+              paths.navigate(pageUrl(builtId, event.route ?? {}));
             } else if (event.route && currentPage.current === builtId) {
               // Its params are known: show the item's values in the URL.
-              paths.navigate(paths.page(stored.id, builtId, event.route), { replace: true, scroll: false });
+              paths.navigate(pageUrl(builtId, event.route), { replace: true, scroll: false });
             }
           } else if (builtId) updateDraft(builtId, event);
         });
@@ -147,7 +164,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
         addPage(result.page, result.changes);
         merge(result.views);
         if (currentPage.current === result.page.id) {
-          paths.navigate(paths.page(stored.id, result.page.id, result.route), { replace: true, scroll: false });
+          paths.navigate(pageUrl(result.page.id, result.route), { replace: true, scroll: false });
           toasts.add({ title: "Built", description: `${result.summary} Opens instantly next time.`, variant: "success" });
         } else {
           toasts.add({
@@ -168,7 +185,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
         }
       }
     },
-    [flush, goTo, merge, addPage, updateDraft, dropDraft, paths, stored.id, toasts],
+    [flush, goTo, pageUrl, merge, addPage, updateDraft, dropDraft, paths, stored.id, toasts],
   );
 
   /** Opens the page an intent leads to: straight there if it exists, else generated first (ADR 0011). */
@@ -268,7 +285,7 @@ export function WorkspaceView({ stored, pageId: requestedPageId, params }: { sto
       open={menuOpen}
       onOpenChange={setMenuOpen}
       workspaceId={stored.id}
-      pages={Object.values(workspace.pages).filter((candidate) => candidate.id !== pageId && Object.keys(candidate.params).length === 0)}
+      pages={contentPages(workspace).filter((candidate) => candidate.id !== pageId && Object.keys(candidate.params).length === 0)}
       onOpenPage={(target) => goTo(target)}
       onGenerate={compose}
       onRefresh={onRefresh}

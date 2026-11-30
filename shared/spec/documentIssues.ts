@@ -1,4 +1,5 @@
 import type { Source } from "./sources";
+import { shellIssues, withAppParams } from "./shell";
 import type { Workspace } from "./workspace";
 
 /** JSONata functions a document may not call: they'd make replay non-deterministic (RFC 0003 §5.6). */
@@ -20,12 +21,12 @@ const sourceInputs = (source: Source | undefined): string[] => (source?.kind ===
 
 /**
  * Cross-reference checks a schema can't express (RFC 0003 §12, rules 3–5): blocks sit in real
- * slots on real pages, every input resolves, the source graph has no cycles, parameterized
+ * slots on real pages, the app shell is well-formed (ADR 0024), every input resolves, the source graph has no cycles, parameterized
  * research only runs on pages that declare its params, and no expression is non-deterministic.
  * Pure; shared by the server's save path and the conformance runner.
  */
 export function documentIssues(spec: Workspace): string[] {
-  const issues: string[] = [];
+  const issues: string[] = [...shellIssues(spec)];
 
   for (const block of Object.values(spec.blocks)) {
     const page = spec.pages[block.page];
@@ -67,7 +68,8 @@ export function documentIssues(spec: Workspace): string[] {
     return seen;
   };
   for (const block of Object.values(spec.blocks)) {
-    const page = spec.pages[block.page];
+    // A page reads app-wide params too (ADR 0025).
+    const page = withAppParams(spec, spec.pages[block.page]);
     if (!page) continue;
     const used = new Set<string>();
     for (const sourceId of Object.values(block.inputs)) reads(sourceId, used);

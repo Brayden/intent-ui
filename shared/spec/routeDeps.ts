@@ -1,4 +1,5 @@
 import { isHtmlNode, type BlockTree } from "./nodes";
+import { blocksShownOn } from "./shell";
 import type { Workspace } from "./workspace";
 
 const readsRoute = (text: string | undefined) => text !== undefined && /\$route\b/.test(text);
@@ -15,10 +16,9 @@ export function sourceUsesRoute(workspace: Workspace, sourceId: string, seen = n
   return args || readsRoute(source.normalize) || Object.values(source.inputs ?? {}).some((id) => sourceUsesRoute(workspace, id, seen));
 }
 
-/** Blocks on a page whose data varies with the route. */
+/** Blocks shown with a page (its own and the shell's) whose data varies with the route. */
 export function routeDependentBlocks(workspace: Workspace, pageId: string): string[] {
-  return Object.values(workspace.blocks)
-    .filter((block) => block.page === pageId)
+  return blocksShownOn(workspace, pageId)
     .filter((block) => readsRoute(block.view.expr) || Object.values(block.inputs).some((id) => sourceUsesRoute(workspace, id)))
     .map((block) => block.id);
 }
@@ -38,13 +38,13 @@ export function pageOpeners(workspace: Workspace, pageId: string): Array<{ block
     .map((block) => ({ blockId: block.id, page: block.page, tree: { root: block.root, toolbar: block.toolbar, nodes: block.nodes } }));
 }
 
-/** Route params a tree writes: TextInput binds and `set` actions on "/route/<name>" (ADR 0013). */
+/** Route params a tree writes: input binds (TextInput, Select…) and `set` actions on "/route/<name>" (ADR 0013). */
 export function routeWrites(tree: BlockTree): string[] {
   const names = new Set<string>();
   const add = (path: unknown) => typeof path === "string" && path.startsWith("/route/") && names.add(path.slice("/route/".length));
   for (const node of Object.values(tree.nodes)) {
     if (isHtmlNode(node)) continue;
-    if (node.type === "TextInput") add(node.props.bind);
+    add(node.props.bind);
     if (node.action?.name === "set") add(node.action.params?.path);
   }
   return [...names];

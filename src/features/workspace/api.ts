@@ -4,6 +4,7 @@ import type {
   DraftStreamEvent,
   StreamEnd,
   CreateWorkspaceRequest,
+  CreateWorkspaceResponse,
   GeneratePageRequest,
   GeneratePageResponse,
   PutTemplateResponse,
@@ -21,7 +22,7 @@ import { api, apiStream, ApiRequestError } from "../../lib/api";
 const base = (id: string) => `/api/workspaces/${encodeURIComponent(id)}`;
 
 export const listWorkspaces = () => api<WorkspaceSummary[]>("GET", "/api/workspaces");
-export const createWorkspace = (request: CreateWorkspaceRequest) => api<{ id: string }>("POST", "/api/workspaces", request);
+export const createWorkspace = (request: CreateWorkspaceRequest) => api<CreateWorkspaceResponse>("POST", "/api/workspaces", request);
 export const getWorkspace = (id: string) => api<WorkspaceResponse>("GET", base(id));
 export const deleteWorkspace = (id: string) => api<void>("DELETE", base(id));
 export const saveWorkspace = (id: string, request: SaveWorkspaceRequest) => api<SaveWorkspaceResponse>("PUT", base(id), request);

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BlockTreeSchema, LayoutNodeSchema, LayoutTreeSchema, type LayoutTree } from "./nodes";
 import { BlockFramePatchSchema, BlockFrameSchema } from "./frame";
 import { hasBindings } from "./html";
+import { outletIds } from "./shell";
 import type { Block } from "./workspace";
 
 /*
@@ -92,6 +93,7 @@ export function validateLayoutTree(layout: LayoutTree): string[] {
   };
   visit(layout.root, []);
   for (const id of Object.keys(layout.nodes)) if (!seen.has(id)) issues.push(`layout node "${id}" is unreachable`);
+  if (outletIds(layout).length > 1) issues.push(`a layout can have only one "outlet"`);
   return issues;
 }
 
@@ -108,6 +110,11 @@ export function applyPageChanges(layout: LayoutTree, blocks: PageBlock[], change
     return move ? { ...block, slot: move.slot, order: move.order } : block;
   });
   const issues = validateLayoutTree(nextLayout);
+  // The shell keeps its one outlet (it may move); other pages never get one (ADR 0024).
+  const outlets = outletIds(layout).length;
+  if (outletIds(nextLayout).length !== outlets) {
+    issues.push(outlets > 0 ? `keep the "outlet" node: it's where every page renders (you can move it)` : `only the app shell has an "outlet"; this page can't add one`);
+  }
   const exists = (id: string) => blocks.some((b) => b.id === id);
   for (const move of changes.placements) if (!exists(move.blockId)) issues.push(`placement: no block "${move.blockId}" on this page`);
   for (const patch of changes.blockPatches) if (!exists(patch.blockId)) issues.push(`blockPatches: no block "${patch.blockId}" on this page`);

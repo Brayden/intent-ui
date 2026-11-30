@@ -2,12 +2,17 @@ import { KumoPortalProvider } from "@cloudflare/kumo/utils";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Empty } from "@cloudflare/kumo/components/empty";
 import { Loader } from "@cloudflare/kumo/components/loader";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { AppPathsContext, type AppPaths } from "../../../src/app/paths";
 import { createWorkspace, deleteWorkspace, WorkspacePage } from "../../../src/features/workspace";
 import { useIntentUIConfig } from "./config";
 import { useIntentUI } from "./context";
 import { navigate as historyNavigate } from "../../../src/app/router";
+
+const NO_SHELL_SERVER =
+  "The Intent UI server made a plain page, not an app: it doesn't support app shells yet (ADR 0024). Update or redeploy it, then create the app again.";
+const NO_SHELL_DOCUMENT =
+  "This document has no app shell, so navigation can't be shared between its pages: each page builds its own. Ask for it in ⌘K, e.g. \"move the sidebar into the app shell and remove it from every page\".";
 
 type GeneratedPageProps = {
   /**
@@ -21,6 +26,12 @@ type GeneratedPageProps = {
   onCreate?: (id: string) => void;
   /** Title for a new document. */
   title?: string;
+  /**
+   * Start a new document as a whole app (ADR 0024): its navigation, header and every other part
+   * of the screen are generated too, in an app shell around its pages. Mount it at the root of
+   * the host's routes (`basePath="/"`) to make the whole site editable.
+   */
+  app?: boolean;
   /** Shown instead while customizations are switched off (the host's default for this route). */
   children?: ReactNode;
 };
@@ -47,9 +58,9 @@ function useLocationUnder(basePath: string): { pageId?: string; params: Record<s
  * brings the whole Intent UI experience scoped to that route: ⌘K to describe and build, right-click
  * to change, intents that generate on first click, and pages of its own under `basePath`.
  */
-export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page", children }: GeneratedPageProps): ReactElement {
+export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page", app = false, children }: GeneratedPageProps): ReactElement {
   const { mutationsEnabled, setMutationsEnabled } = useIntentUI();
-  const { navigate, overlays } = useIntentUIConfig();
+  const { navigate, overlays, reportError } = useIntentUIConfig();
   const base = basePath.replace(/\/+$/, "");
   const { pageId, params } = useLocationUnder(base);
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -61,13 +72,23 @@ export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page",
   useEffect(() => {
     if (id || createdId || creating.current || !mutationsEnabled) return;
     creating.current = true;
-    createWorkspace({ title })
-      .then(({ id: created }) => {
+    createWorkspace({ title, app })
+      .then(({ id: created, app: isApp }) => {
+        if (app && !isApp) reportError(new Error(NO_SHELL_SERVER), { action: "create an app" });
         setCreatedId(created);
         onCreate?.(created);
       })
       .catch((cause: Error) => setError(cause.message));
-  }, [id, createdId, mutationsEnabled, title, onCreate]);
+  }, [id, createdId, mutationsEnabled, title, app, onCreate, reportError]);
+
+  // An app document without a shell (made as a plain page, or by an older server) has no shared
+  // navigation: each page builds its own. Say so, rather than let pages drift apart silently.
+  const onLoad = useCallback(
+    (stored: { spec: { shell?: string } }) => {
+      if (app && stored.spec.shell === undefined) reportError(new Error(NO_SHELL_DOCUMENT), { action: "open this app" });
+    },
+    [app, reportError],
+  );
 
   const paths = useMemo<AppPaths>(
     () => ({
@@ -111,10 +132,10 @@ export function GeneratedPage({ basePath, id, onCreate, title = "Untitled page",
         {/* Its overlays go to Intent UI's container, not the host's (see isolation.ts). */}
         {overlays ? (
           <KumoPortalProvider container={overlays}>
-            <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
+            <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} onLoad={onLoad} />
           </KumoPortalProvider>
         ) : (
-          <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} />
+          <WorkspacePage key={documentId} id={documentId} pageId={pageId} params={params} onLoad={onLoad} />
         )}
       </div>
     </AppPathsContext.Provider>

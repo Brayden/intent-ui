@@ -2,6 +2,7 @@
   "name": "@intent-ui/build-plugin",
   "version": "0.1.0",
   "description": "Tags every JSX element with a stable id so Intent UI can customize any part of a page. Vite, webpack, Turbopack and Next.js.",
+  "license": "MIT",
   "keywords": [
     "vite-plugin",
     "webpack-loader",
@@ -42,7 +43,8 @@
   "files": [
     "dist",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "bun scripts/build.ts"

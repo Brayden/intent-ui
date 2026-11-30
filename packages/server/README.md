@@ -28,3 +28,7 @@ The handler answers requests under `basePath` and returns `null` for everything 
 
 Request bodies must be `application/json`. Model calls stop when the client disconnects (add the
 `enable_request_signal` compatibility flag so Workers reports it).
+
+## License
+
+MIT

@@ -2,6 +2,7 @@
   "name": "@intent-ui/react",
   "version": "0.1.0",
   "description": "Embed Intent UI in an existing React app: generated pages, right-click customization of your own pages, protected areas, component bindings, settings and a master switch.",
+  "license": "MIT",
   "keywords": [
     "react",
     "generative-ui",
@@ -37,7 +38,8 @@
     "dist",
     "README.md",
     "BINDINGS.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "sideEffects": [
     "*.css"

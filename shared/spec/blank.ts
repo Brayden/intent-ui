@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { contentPages, withShell } from "./shell";
 import { CATALOG_VERSION, WorkspaceSchema, SPEC_VERSION, type Workspace } from "./workspace";
 
 export const BLANK_PAGE_ID = "home";
@@ -27,7 +28,15 @@ export function blankWorkspace(title: string): Workspace {
   return WorkspaceSchema.parse(spec);
 }
 
-/** A workspace's display title: its first page's title. */
+/**
+ * A new, empty app (ADR 0024): a blank page inside an app shell whose layout is just the outlet,
+ * so everything on screen, navigation and header included, is built and changed like the rest.
+ */
+export function blankApp(title: string): Workspace {
+  return withShell(blankWorkspace(title));
+}
+
+/** A workspace's display title: its first (content) page's title. */
 export function workspaceTitle(workspace: Workspace): string {
-  return Object.values(workspace.pages)[0]?.title ?? "Untitled";
+  return contentPages(workspace)[0]?.title ?? "Untitled";
 }

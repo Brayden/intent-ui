@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { applyChange, ChangeSchema, IapDocumentSchema, resolveIntent, type IapDocument } from "../../shared/api";
 import { validateBlockTree } from "../../shared/catalog";
-import { blockMeta, blockScope, describeIssues, documentIssues, pickRoute, renderTree, validateLayoutTree } from "../../shared/spec";
+import { blockMeta, blockScope, describeIssues, documentIssues, pickRoute, renderTree, validateLayoutTree, withAppParams } from "../../shared/spec";
 import { computePage } from "../../worker/data/views";
 
 const DIR = resolve(import.meta.dirname, "../../docs/spec/conformance");
@@ -85,7 +85,7 @@ async function actual(fixture: Fixture): Promise<Record<string, unknown>> {
   const pageId = fixture.page ?? Object.keys(spec.pages)[0]!;
   const page = spec.pages[pageId];
   if (!page) throw new Error(`no page "${pageId}"`);
-  const route = pickRoute(page, fixture.route ?? {});
+  const route = pickRoute(withAppParams(spec, page), fixture.route ?? {});
   const calls = fixture.toolCalls ?? [];
   const used = new Set<number>();
   const callTool = async (connection: string, tool: string, args: Record<string, unknown>) => {

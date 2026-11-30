@@ -21,7 +21,7 @@ const CreatePageInputSchema = z
     title: z.string().min(1).max(120),
     params: z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/), CreatePageParamSchema).default({}),
   })
-  .extend(ComposeChangesSchema.shape)
+  .extend(ComposeChangesSchema.omit({ shell: true, shellParams: true, otherPages: true }).shape)
   .extend({ summary: z.string().min(1).describe("One or two sentences for the user: what the page shows.") });
 
 export const CREATE_PAGE_TOOL: ToolDefinition = {

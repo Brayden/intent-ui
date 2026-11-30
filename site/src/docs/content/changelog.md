@@ -16,6 +16,9 @@ The first public release.
 
 **New**
 
+- Whole-app generation: `<GeneratedPage app basePath="/">` makes everything on screen generated,
+  including navigation and a header, in an app shell shared by every page. Ask for navigation in
+  ⌘K, or right-click it to change it.
 - Brand tokens: map Kumo's tokens to your own CSS variables (dashboard, or the server's
   `brandTokens`). The SDK's stylesheet now applies only to Intent UI's own elements, includes a
   scoped reset, and holds up against your global element styles.

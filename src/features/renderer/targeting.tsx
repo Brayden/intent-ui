@@ -80,7 +80,7 @@ export function useLayoutTargetHandler(pageId: string, nodeId: string, node: Lay
     kind: "layout",
     pageId,
     nodeId,
-    label: node.kind === "slot" ? `layout area “${nodeId}”` : `${node.tag}${node.text ? ` “${node.text}”` : ` “${nodeId}”`}`,
+    label: node.kind === "html" ? `${node.tag}${node.text ? ` “${node.text}”` : ` “${nodeId}”`}` : `layout area “${nodeId}”`,
     point,
   }));
 }

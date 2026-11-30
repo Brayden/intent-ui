@@ -66,6 +66,7 @@ A fully generated page on one of your routes.
 | `id` | `string` | The document to show. Omit to create a new one. |
 | `onCreate` | `(id: string) => void` | Called with the new document's id when it started from scratch. |
 | `title` | `string` | Title for a new document. Default `"Untitled page"`. |
+| `app` | `boolean` | Start a new document as a whole app: navigation, header and everything else on screen is generated too, around its pages. Mount it at `basePath="/"` to make your whole site generated. |
 | `children` | `ReactNode` | Shown instead while customizations are switched off. |
 
 `deleteGeneratedPage(id)` deletes a page's document and everything built in it, for the current

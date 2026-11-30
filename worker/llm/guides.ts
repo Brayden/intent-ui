@@ -111,10 +111,22 @@ export const LAYOUT_GUIDE = `# Page layout
 A page is a freeform layout tree that blocks mount into:
 - { "kind": "html", … } nodes as in "Custom UI with structured HTML" (including img and a), but static: no data bindings.
 - { "kind": "slot", "className"?, "grid"? }: where blocks mount (blocks stack in it by "order"). No children.
+- { "kind": "outlet" }: only in an app shell's layout (see "App shell").
 - className: see "Styling and brand".
 - Mind the space: check where a slot sits (its parent's grid tracks, e.g. a 16rem side rail) before arranging blocks in it. If the request needs more width (e.g. several cards in one row), move or restructure the slot rather than squeezing it.
 - Custom grids: "grid": { "columns"?: { "base"?, "sm"?, "md"?, "lg"?, "xl"? }, "rows"?: {…} } with track lists like "minmax(0, 2fr) 18rem" (fr, px, rem, %, minmax, repeat, auto, min/max/fit-content). The node becomes a CSS grid from each breakpoint it sets tracks for (below that, its className's display applies, e.g. "flex flex-col").
 - Say only what the layout makes true. "A right aside" means a column that renders on the right: a grid track (or flex row) the slot sits in. Use semantic tags (aside, nav, header) for what they are.`;
+
+export const SHELL_GUIDE = `# App shell
+An app can have a shell: a page that frames every other page ("App shell" below says whether there's one). Its layout has one { "kind": "outlet", "className"?, "grid"? } node where the current page renders; its blocks show on every page.
+- App-wide chrome goes in the shell, with "shell": { "layoutOps", "newBlocks", "placements"?, "blockPatches"?, "removeBlocks"?, "blockData"? } (same shapes as the page's; its blocks use the shared "sources"): navigation, the app's name, a global header or footer. What belongs to this page goes in the page's own changes.
+- Keep exactly one outlet; wrap or move it (e.g. a nav slot beside it in a grid with columns "15rem minmax(0, 1fr)"). The outlet fills its track; pages bring their own padding.
+- Navigation: one Link (variant "plain") per section, e.g. in a vertical Stack. Sections that exist: { "name": "navigate", "params": { "page": "<id>" } }. Sections that don't exist yet: an "intent" with "open": "page" and a stable id; it's built on first click. A Link to the page being shown is styled as current automatically.
+- App-wide values (e.g. the account a switcher in the header picks): declare them as "shellParams" (always "optional": true), e.g. { "account": { "description": "Cloudflare account", "optional": true } }. Every page has them and links keep them; a Select binds "/route/account"; any page's or the shell's sources read $route.account (skip with "when", or fall back to a default, when it's unset). Never declare them on a page too.
+- Shell blocks can read only app-wide params from $route, and usually have "frame": "plain".
+- If the app is empty and the user asks for an app, site or dashboard, build both: the shell (navigation, name) and this page's content.
+- No shell yet: sending "shell" creates one. Do it when the user wants something on every page (navigation, a header), or asks to move it there.
+- Moving per-page chrome into the shell (e.g. each page has its own copy of the sidebar): rebuild it once in the shell, then remove every copy: this page's with its own removeBlocks/layoutOps, the others' with "otherPages" (remove the blocks and the layout nodes that held them, so no empty column is left).`;
 
 /**
  * "Available tools" section. With `withSchemas`, small catalogs include every input schema; large

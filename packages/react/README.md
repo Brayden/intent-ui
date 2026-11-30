@@ -10,3 +10,7 @@ attribute names (`ID_ATTRIBUTE`, `PROTECTED_ATTRIBUTE`, `STATE_ATTRIBUTE`).
 The module is client-only (`"use client"`) and safe to render on the server: browser-only work
 runs in effects. Peer dependencies: React 18 or 19, `@cloudflare/kumo`, `@phosphor-icons/react`,
 and optionally `echarts` (loaded only when a generated page draws a chart).
+
+## License
+
+MIT

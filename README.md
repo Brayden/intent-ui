@@ -96,6 +96,10 @@ scripts/spec/         schema generator and conformance runner
 site/                 the public RFC website (its own package)
 packages/             SDK for embedding in Cloudflare-hosted React apps: @intent-ui/react, @intent-ui/server,
                       @intent-ui/build-plugin (see packages/README.md; `npm run sdk:build`)
-examples/host/        a sample host dashboard using the SDK (`npm run dev:example`)
+examples/host/        a blank-slate site built entirely with the SDK (`npm run dev:example`)
 skills/               Project skills Claude follows while building (see CLAUDE.md)
 ```
+
+## License
+
+The SDK packages in `packages/` are MIT licensed (see [LICENSE](LICENSE)).

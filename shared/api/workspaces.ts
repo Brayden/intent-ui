@@ -10,8 +10,12 @@ export type WorkspaceSummary = { id: string; title: string; createdAt: string; u
 export const CreateWorkspaceRequestSchema = z.object({
   title: z.string().min(1).max(120).default("Untitled workspace"),
   spec: z.unknown().optional(),
+  /** Start as a whole app: a blank page inside an empty app shell (ADR 0024). Ignored with `spec`. */
+  app: z.boolean().optional(),
 });
 export type CreateWorkspaceRequest = z.input<typeof CreateWorkspaceRequestSchema>;
+/** `app`: the document has an app shell. Servers from before ADR 0024 leave it out. */
+export type CreateWorkspaceResponse = { id: string; app?: boolean };
 
 /** GET /api/workspaces/:id */
 export type WorkspaceResponse = {

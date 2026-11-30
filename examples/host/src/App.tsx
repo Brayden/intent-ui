@@ -1,157 +1,34 @@
-import { Button } from "@cloudflare/kumo/components/button";
-import { Switch } from "@cloudflare/kumo/components/switch";
-import { LayerDialog } from "@cloudflare/kumo/components/layer-dialog";
-import { GearSix, MagicWand, Plus, Trash } from "@phosphor-icons/react";
-import { useMemo, useState } from "react";
-import { deleteGeneratedPage, GeneratedPage, IntentUIProvider, useIntentUI } from "../../../packages/react/src";
-import { BillingPage } from "./pages/BillingPage";
-import { OverviewPage } from "./pages/OverviewPage";
-import { WorkersPage } from "./pages/WorkersPage";
-import { go, link, usePathname } from "./router";
+import { GeneratedPage, IntentUIProvider } from "../../../packages/react/src";
 import { bindings } from "./bindings";
-import { intentUIConnection, intentUIMode } from "./intentUI";
 import { useCloudflareTools } from "./cloudflare";
-import { acmeTools } from "./tools";
-import { nextViewTitle, useViews, type View } from "./views";
+import { intentUIConnection } from "./intentUI";
+import { MasterControls } from "./MasterControls";
+import { useSiteDocument } from "./siteDocument";
 
+/*
+ * A blank-slate site (ADR 0024): the whole screen, navigation and header included, is one
+ * generated app, built from what you describe and from the site's own tools (Cloudflare's API,
+ * see cloudflare.ts). The only fixed UI is the master controls in the corner.
+ */
 export function App() {
-  // Acme's own tools, plus Cloudflare's API through Acme's server when a token is set (cloudflare.ts).
-  const cloudflare = useCloudflareTools();
-  const tools = useMemo(() => [...acmeTools, ...cloudflare], [cloudflare]);
+  const tools = useCloudflareTools();
   return (
     // ⌘⇧K instead of ⌘K, as a host with its own ⌘K menu (like a cloud dashboard) would choose.
-    // `tools`: this app's own data and actions, run in the browser (see tools.ts).
     <IntentUIProvider {...intentUIConnection} components={bindings} shortcut="mod+shift+k" tools={tools}>
-      <Shell />
+      <Site />
     </IntentUIProvider>
   );
 }
 
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const active = usePathname() === href;
+function Site() {
+  const site = useSiteDocument();
   return (
-    <a
-      href={href}
-      onClick={link}
-      className={`rounded-md px-3 py-1.5 text-sm no-underline ${active ? "bg-kumo-tint font-medium text-kumo-strong" : "text-kumo-subtle hover:text-kumo-default"}`}
-    >
-      {children}
-    </a>
-  );
-}
-
-function Shell() {
-  const pathname = usePathname();
-  const { views, add, remove } = useViews();
-  const [deleting, setDeleting] = useState<View | null>(null);
-  const { mutationsEnabled, setMutationsEnabled, openSettings, openCommandMenu } = useIntentUI();
-  const view = /^\/views\/([^/]+)/.exec(pathname)?.[1];
-
-  return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-56 shrink-0 flex-col gap-1 border-r border-kumo-line p-3">
-        <p className="px-3 py-2 font-semibold text-kumo-strong">Acme Cloud</p>
-        <NavLink href="/">Overview</NavLink>
-        <NavLink href="/workers">Workers</NavLink>
-        <NavLink href="/billing">Billing</NavLink>
-        <p className="mt-4 px-3 text-xs font-medium tracking-wide text-kumo-subtle uppercase">Your views</p>
-        {views.map((v) => (
-          <div key={v.id} className="group relative">
-            <NavLink href={`/views/${v.id}`}>{v.title}</NavLink>
-            <Button
-              variant="ghost"
-              size="xs"
-              shape="square"
-              icon={Trash}
-              aria-label={`Delete ${v.title}`}
-              className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-              onClick={() => setDeleting(v)}
-            />
-          </div>
-        ))}
-        <Button variant="ghost" size="sm" icon={Plus} className="justify-start" onClick={() => go("/views/new")}>
-          New view
-        </Button>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-end gap-4 border-b border-kumo-line px-6">
-          
-          {/* <Switch label="Customizations" checked={mutationsEnabled} onCheckedChange={setMutationsEnabled} /> */}
-          <Button variant="secondary" size="sm" icon={GearSix} onClick={openSettings}>
-            Settings
-          </Button>
-        </header>
-        <main className="flex-1">
-          {pathname === "/" ? (
-            <OverviewPage />
-          ) : pathname === "/workers" ? (
-            <WorkersPage />
-          ) : pathname === "/billing" ? (
-            <BillingPage />
-          ) : view === "new" ? (
-            // Starts from scratch; once created, the host remembers it and moves to its URL.
-            <GeneratedPage
-              basePath="/views/new"
-              title="Untitled view"
-              onCreate={(id) => {
-                add({ id, title: nextViewTitle(views) });
-                window.history.replaceState(null, "", `/views/${id}`);
-                window.dispatchEvent(new PopStateEvent("popstate"));
-              }}
-            />
-          ) : view ? (
-            <GeneratedPage key={view} basePath={`/views/${view}`} id={view}>
-              <p className="text-kumo-subtle">This view is generated by Intent UI. Turn customizations on to see it.</p>
-            </GeneratedPage>
-          ) : (
-            <p className="text-kumo-subtle">Not found.</p>
-          )}
-        </main>
-      </div>
-      {deleting && (
-        <DeleteViewDialog
-          view={deleting}
-          onClose={() => setDeleting(null)}
-          onDeleted={() => {
-            remove(deleting.id);
-            if (view === deleting.id) go("/");
-            setDeleting(null);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/** Confirms, then deletes the view's document on the server and drops it from the list. */
-function DeleteViewDialog({ view, onClose, onDeleted }: { view: View; onClose: () => void; onDeleted: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const confirm = async () => {
-    setPending(true);
-    try {
-      await deleteGeneratedPage(view.id);
-      onDeleted();
-    } catch (cause) {
-      setError((cause as Error).message);
-      setPending(false);
-    }
-  };
-  return (
-    <LayerDialog.Alert open onOpenChange={(open) => !open && onClose()}>
-      <LayerDialog.Content size="sm">
-        <LayerDialog.Title>Delete {view.title}?</LayerDialog.Title>
-        <LayerDialog.Body>
-          <p className="m-0 text-sm text-kumo-subtle">Everything built in this view goes with it. This can't be undone.</p>
-          {error && <p className="m-0 mt-2 text-sm text-kumo-danger">{error}</p>}
-        </LayerDialog.Body>
-        <LayerDialog.Actions dismissLabel="Cancel">
-          <LayerDialog.Action variant="destructive" loading={pending} onClick={() => void confirm()}>
-            Delete
-          </LayerDialog.Action>
-        </LayerDialog.Actions>
-      </LayerDialog.Content>
-    </LayerDialog.Alert>
+    <>
+      {/* Remounted on "Start over", so a fresh app is created. */}
+      <GeneratedPage key={site.generation} app basePath="/" id={site.id ?? undefined} title="Home" onCreate={site.created}>
+        <p className="p-6 text-kumo-subtle">This site is generated by Intent UI. Turn customizations on to see it.</p>
+      </GeneratedPage>
+      <MasterControls site={site} />
+    </>
   );
 }

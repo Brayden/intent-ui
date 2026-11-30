@@ -137,17 +137,62 @@ Schema: [`document.schema.json`](../spec/schema/document.schema.json).
 - A page is addressed by a **route**: a page id plus string values for its params. Hosts SHOULD
   put it in the URL (the reference implementation uses `/w/{doc}/{page}?artist=Adele`); the URL
   format is not normative.
-- The first page (in key order) is the default page.
+- The first page (in key order) is the default page, not counting the shell (§4.1).
 - `from` names the item field an opener fills the param from (e.g. a clicked row's `name`).
   `example` is a real value used to dry-run the page (§12). `optional` defaults to `false`.
 - If a required param is missing, the host MUST render a recoverable empty state for the page and
   MUST NOT evaluate its sources.
 - **Only declared params reach the document.** Before a load, the host MUST drop route values
-  whose names the page doesn't declare. Sources and views read the rest as `$route.<name>`; block
-  trees read them at `/route/<name>`.
+  whose names neither the page nor the shell declares (§4.1). Sources and views read the rest as
+  `$route.<name>`; block trees read them at `/route/<name>`.
 - `intent` records which intent generated the page (§10.3).
 - Layout nodes are `html` nodes (§7.1) without bindings, and `slot` nodes where blocks mount.
   Every node MUST be reachable from `root`, without cycles.
+
+### 4.1 App shell
+
+A document MAY name one of its pages as its **shell** (`"shell": "shell"` at the top of `spec`):
+the chrome around every other page, such as navigation and a header
+([ADR 0024](../decisions/0024-app-shell.md)).
+
+```jsonc
+"shell": "shell",
+"pages": {
+  "home":  { "id": "home", "title": "Home", "layout": { /* … */ } },
+  "shell": {
+    "id": "shell", "title": "App shell",
+    "layout": {
+      "root": "app",
+      "nodes": {
+        "app":    { "kind": "html", "tag": "div", "className": "grid min-h-screen", "grid": { "columns": { "md": "15rem minmax(0, 1fr)" } }, "children": ["nav", "outlet"] },
+        "nav":    { "kind": "slot" },
+        "outlet": { "kind": "outlet" }
+      }
+    }
+  }
+}
+```
+
+- The shell's layout has exactly one reachable `outlet` node, where the current page renders. No
+  other page has one. An `outlet` takes `className` and `grid` like a slot.
+- The shell is never shown on its own: it isn't a route.
+- Its blocks show, and its sources load, with every page.
+- **App-wide params.** The shell's `params` belong to every page
+  ([ADR 0025](../decisions/0025-app-wide-params.md)): each page accepts them as if it declared
+  them, every source and view can read them as `$route.<name>`, and a host SHOULD carry their
+  current values to the next page when navigating (unless the link sets them). They MUST be
+  `optional`, and no page may declare a param with the same name. Shell blocks read only these.
+
+```jsonc
+"shell": {
+  "id": "shell", "title": "App shell",
+  "params": { "account": { "description": "Cloudflare account", "optional": true } },
+  "layout": { … }
+}
+// a Select in the shell binds "/route/account"; a page's source reads it:
+"workers": { "kind": "tool", "connection": "cf", "tool": "list_workers", "args": { "account": { "expr": "$route.account" } } }
+```
+- Without `shell`, every page stands alone, as before.
 
 ## 5. Sources
 
@@ -594,6 +639,9 @@ A host MUST reject a document, or a change whose result, fails any of:
    source; every layout and tree node is reachable and acyclic; the source graph is acyclic.
 4. **Params.** Every page whose blocks read a parameterized research source declares its params.
 5. **Determinism.** No expression calls `$random()`.
+6. **Shell.** If `shell` is set, it names a page whose layout has exactly one `outlet` and whose
+   params are all optional; no other page's layout has an `outlet`, and no page declares a param
+   the shell declares (§4.1).
 
 A host MUST additionally **dry-run** output from the materializer or any model: evaluate the
 affected page with its `example` route values and reject the change if a view or route write
@@ -737,7 +785,7 @@ binding would render the same template as its own dialog.
 
 ## Appendix A. Reference implementation
 
-The Intent UI prototype implements L1–L3 and passes all 28 L1 and L2 conformance fixtures,
+The Intent UI prototype implements L1–L3 and passes all 33 L1 and L2 conformance fixtures,
 including three built from the worked example in §15.
 
 | Concern | Where |

@@ -5,6 +5,9 @@
   "compatibility_date": "2026-11-01",
   // Node APIs for the Intent UI server (async context); request signals stop generation when a client leaves.
   "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
+  // Workers Logs (console output, errors, request traces) in the dashboard, for every request.
+  // Lower head_sampling_rate if log volume gets expensive.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
   // The dashboard API, the managed Intent UI API, and media with HTTP Range support (see worker/index.ts).
   "main": "worker/index.ts",
   // The site, docs and dashboard on intent-ui.com; the managed API (the SDK's default apiUrl) on

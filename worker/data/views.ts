@@ -1,4 +1,4 @@
-import type { Block, BlockView, RouteValues, SourceResult, Workspace } from "../../shared/spec";
+import { blocksShownOn, type Block, type BlockView, type RouteValues, type SourceResult, type Workspace } from "../../shared/spec";
 import { evaluate } from "./jsonata";
 import { runSources, type RunOptions } from "./sources";
 
@@ -45,7 +45,7 @@ export function snapshotsAfter(previous: Record<string, BlockView>, fresh: Recor
 }
 
 /**
- * Runs every source the page's blocks need, then computes each block's view, for these route
+ * Runs every source the page's blocks (and its app shell's) need, then computes each block's view, for these route
  * values. One clock (`asOf`) is used for the whole load, so `$now()` agrees across expressions.
  */
 export async function computePage(
@@ -58,7 +58,8 @@ export async function computePage(
   views: Record<string, BlockView>;
   results: Record<string, SourceResult>;
 }> {
-  const blocks = Object.values(workspace.blocks).filter((block) => block.page === pageId && (!onlyBlocks || onlyBlocks.includes(block.id)));
+  // The page's blocks and the app shell's around it (ADR 0024).
+  const blocks = blocksShownOn(workspace, pageId).filter((block) => !onlyBlocks || onlyBlocks.includes(block.id));
   const needed = [...new Set(blocks.flatMap((block) => Object.values(block.inputs)))];
   const asOf = options.asOf ?? Date.now();
   const results = await runSources(workspace, needed, route, { ...options, asOf });

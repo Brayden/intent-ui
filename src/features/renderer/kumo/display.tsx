@@ -29,6 +29,8 @@ import type {
   TooltipProps,
 } from "../../../../shared/catalog";
 import type { CatalogComponentProps } from "../catalog/types";
+import { useCurrentPage } from "../context";
+import { leadsTo } from "../lib/currentPage";
 import { formatValue } from "../lib/format";
 import type { Scope } from "../lib/resolve";
 import { useChildAction } from "./childAction";
@@ -116,6 +118,7 @@ export function KumoInlineCopyText({ props }: CatalogComponentProps<InlineCopyTe
 }
 
 export function KumoLink({ node, props, fireAction }: CatalogComponentProps<LinkProps>) {
+  const current = leadsTo(node.action, useCurrentPage());
   if (isSafeHref(props.href)) {
     return (
       <Link href={props.href} variant={props.variant} target="_blank" rel="noreferrer">
@@ -126,7 +129,9 @@ export function KumoLink({ node, props, fireAction }: CatalogComponentProps<Link
   return (
     <Link
       href="#"
-      variant={props.variant}
+      // A link to the page being shown is marked as the current one (e.g. in an app shell's navigation).
+      variant={current ? "current" : props.variant}
+      aria-current={current ? "page" : undefined}
       onClick={(event) => {
         event.preventDefault();
         if (node.action) void fireAction();

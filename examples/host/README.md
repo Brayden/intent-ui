@@ -1,25 +1,21 @@
-# Example host: Acme Cloud
+# Example host: a blank-slate site
 
-A small stand-in for an existing product that adopts Intent UI through the SDK
-(`packages/react`, `packages/build-plugin`). It shows:
+A site that starts empty and is built entirely with Intent UI through the SDK (`packages/react`),
+on the site's own tools: Cloudflare's API (see below). Everything on screen, navigation and header
+included, is one generated app (`<GeneratedPage app basePath="/">`, ADR 0024). It shows:
 
-- **Customizing the host's own pages:** right-click anything on Overview or Workers and describe a
-  change. Try "hide this" on the Getting started banner, or select the Workers table ("Larger
-  area" in the prompt walks up to it) and ask "show these as cards grouped by status". Replaced UI
-  reads the original's live content, so it follows the host's data. With a data source connected
-  in settings (e.g. Cloudflare), right-click the Workers card and ask "add a table listing my
-  Cloudflare Workers". Right-click a customization
-  to revise or remove it. Changes are saved through the Intent UI Worker.
-- **Protected areas:** Billing is wrapped in `<Protected>`; right-clicking it explains it can't be
-  changed.
-- **Generated views:** "New view" in the sidebar opens a `<GeneratedPage>`. Press ⌘K and describe
-  what you want; it's saved and listed under "Your views".
-- **Settings:** "Intent UI settings" in the header: connect MCP servers, and list or remove this
-  page's customizations.
-- **The master switch:** the "Customizations" switch in the header, or `?intent-ui=off` in the URL,
-  shows the host exactly as it ships.
-- **Tagged host UI:** the Vite plugin adds `data-iui-id` to the host's elements (inspect them).
-  Shift+right-click keeps the browser's menu.
+- **Building from nothing:** describe what you want ("a Cloudflare dashboard with a sidebar:
+  Overview, Workers, Zones"). The navigation goes in the app shell, shared by every page; each
+  section is built the first time you open it.
+- **Changing anything:** right-click any part (the sidebar, a table, a heading) and describe the
+  change, or press ⌘⇧K.
+- **Master controls:** the button in the bottom-left corner opens Intent UI's settings (connections,
+  this site's tools) or starts over (deletes the whole site).
+- **Bindings:** generated badges use the site's own `StatusPill`, and tables sit in a Kumo
+  `LayerCard` (`src/bindings.tsx`).
+
+The site's document id is kept in the browser (`src/siteDocument.ts`); a real product would store
+it on its backend, per user or one for everyone.
 
 ## Run it
 
@@ -45,22 +41,22 @@ npm run setup:managed-example              # dev account + project with your Ant
 npm run dev:example                        # this host on http://localhost:5174
 ```
 
-The header says **Intent UI: managed API** when it's using the key from `.env.local`
+It uses the managed API when `.env.local` has a publishable key
 (`VITE_INTENT_UI_PUBLISHABLE_KEY`, `VITE_INTENT_UI_API_URL`); see `.env.example`. Usage shows up
 in the dashboard at http://localhost:5175/dashboard. Delete `.env.local` to go back to the
-self-hosted Worker. Generated views are listed per mode, since each mode has its own server.
+self-hosted Worker. Each mode has its own server, so its own site.
 
 The publishable key goes in `.env.local`, not `.dev.vars`: `.dev.vars` holds a Worker's secrets,
 and the key is used by the browser (it's meant to be public, and only works from allowed origins).
 
 OAuth connections return to the page you started from on either setup.
 
-## Cloudflare's API as Acme's own tools
+## Cloudflare's API as the site's own tools
 
-Acme exposes its own data to Intent UI as page tools (`src/tools.ts`, ADR 0020). It can also
-expose all of the Cloudflare API, through Cloudflare's API MCP server (code mode), the way a real
-cloud dashboard would: Acme's server holds the Cloudflare tokens and calls Cloudflare; the page
-offers the tools and runs them by calling Acme's server. Tokens never reach the browser, and it
+The site's data is all of the Cloudflare API, offered to Intent UI as page tools (ADR 0020)
+through Cloudflare's API MCP server (code mode), the way a real cloud dashboard would: the site's
+server holds the Cloudflare tokens and calls Cloudflare; the page offers the tools and runs them by
+calling the site's server. Tokens never reach the browser, and it
 works with "Only use this site's own tools" on.
 
 1. Create a **read-only** API token: dash.cloudflare.com → My Profile → API Tokens → Create Token →
@@ -87,6 +83,11 @@ Intent UI settings → "This site" then lists:
 Try: "a table of my Workers with when each was last deployed", "my zones with their plan", or
 "add a Purge cache button to each zone" (with a write token).
 
-How it's built: `cloudflare/bridge.ts` maps Cloudflare's tools to Acme's (reads with the read token,
-`execute` split into a read and a write tool), `cloudflare/vitePlugin.ts` serves them from the dev
+Page values (a form's fields, the clicked item, route values) reach the code as data: they're
+passed next to `code` and the bridge hands them to it as its parameter (`async (input) => …`,
+`cloudflare/args.ts`), so a "Create D1 database" form can send what the user typed without it
+ever becoming part of the code.
+
+How it's built: `cloudflare/bridge.ts` maps Cloudflare's tools to the site's (reads with the read token,
+`execute` split into a read and a write tool, page values passed in by `cloudflare/args.ts`), `cloudflare/vitePlugin.ts` serves them from the dev
 server (`/acme-api/cloudflare/*`), and `src/cloudflare.ts` turns them into page tools.

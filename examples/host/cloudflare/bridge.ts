@@ -1,5 +1,6 @@
 import { PAGE_TOOL_DESCRIPTION_LIMIT } from "../../../shared/api/pageTools";
 import { McpClient, type McpTool } from "../../../worker/mcp/client";
+import { acceptsInput, INPUT_GUIDE, withAccount, withInput } from "./args";
 
 /*
  * Cloudflare's API MCP server (code mode: `search` the OpenAPI spec, `execute` code against the
@@ -29,7 +30,7 @@ export type BridgeOptions = {
   fetch?: typeof fetch;
 };
 
-type Route = { upstream: string; write: boolean; schema: Record<string, unknown> };
+type Route = { upstream: string; write: boolean; schema: Record<string, unknown>; input: boolean };
 
 const QUERY_GUIDE =
   "Read-only: runs your code against the Cloudflare API with a read-only token (any write is refused by Cloudflare), so it can feed page data. Find the endpoint with cloudflare_search first. Return only the fields the page needs (e.g. map results to { id, name, … }), not whole API responses.";
@@ -45,18 +46,6 @@ export function describeTool(guide: string, original: string): string {
   if (!original || room <= 0) return guide.slice(0, PAGE_TOOL_DESCRIPTION_LIMIT);
   const text = original.length > room ? `${original.slice(0, room - 1)}…` : original;
   return `${guide}\n\n${text}`;
-}
-
-/**
- * The call's arguments with this site's account filled in. Cloudflare's tools take an `account_id`
- * when the token can see more than one account, and fail without one; the model shouldn't have
- * to guess it, so the configured account is the default and the model can still pass another.
- */
-export function withAccount(schema: Record<string, unknown>, args: Record<string, unknown>, accountId: string | undefined): Record<string, unknown> {
-  const properties = schema.properties;
-  const takesAccount = typeof properties === "object" && properties !== null && "account_id" in properties;
-  if (!accountId || !takesAccount || args.account_id !== undefined) return args;
-  return { ...args, account_id: accountId };
 }
 
 export function createCloudflareBridge(options: BridgeOptions) {
@@ -79,16 +68,18 @@ export function createCloudflareBridge(options: BridgeOptions) {
       const schema = tool.inputSchema ?? { type: "object" };
       const original = tool.description ?? "";
       if (tool.name === "execute") {
-        next.set("cloudflare_query", { upstream: "execute", write: false, schema });
-        out.push({ name: "cloudflare_query", description: describeTool(`${QUERY_GUIDE}${account}`, original), inputSchema: schema, annotations: { readOnlyHint: true } });
+        // Page values (form fields, the item, the route) go in as data next to the code (args.ts).
+        const inputSchema = acceptsInput(schema);
+        next.set("cloudflare_query", { upstream: "execute", write: false, schema, input: true });
+        out.push({ name: "cloudflare_query", description: describeTool(`${QUERY_GUIDE} ${INPUT_GUIDE}${account}`, original), inputSchema, annotations: { readOnlyHint: true } });
         if (writer) {
-          next.set("cloudflare_execute", { upstream: "execute", write: true, schema });
-          out.push({ name: "cloudflare_execute", description: describeTool(`${EXECUTE_GUIDE}${account}`, original), inputSchema: schema, annotations: { consequentialHint: true } });
+          next.set("cloudflare_execute", { upstream: "execute", write: true, schema, input: true });
+          out.push({ name: "cloudflare_execute", description: describeTool(`${EXECUTE_GUIDE} ${INPUT_GUIDE}${account}`, original), inputSchema, annotations: { consequentialHint: true } });
         }
       } else {
         // search (the API's OpenAPI spec), docs, and anything Cloudflare adds later: reads, with the read token.
         const name = `cloudflare_${tool.name.replace(/[^A-Za-z0-9_]/g, "_")}`;
-        next.set(name, { upstream: tool.name, write: false, schema });
+        next.set(name, { upstream: tool.name, write: false, schema, input: false });
         out.push({ name, description: describeTool(`Cloudflare API.${account}`, original), inputSchema: schema, annotations: { readOnlyHint: true } });
       }
     }
@@ -104,7 +95,8 @@ export function createCloudflareBridge(options: BridgeOptions) {
     if (!route) throw new Error(`No Cloudflare tool "${name}"`);
     const target = route.write ? writer : reader;
     if (!target) throw new Error("No write token is set for Cloudflare (CLOUDFLARE_WRITE_TOKEN)");
-    return target.callTool(route.upstream, withAccount(route.schema, args, options.accountId));
+    const sent = route.input ? withInput(args) : args;
+    return target.callTool(route.upstream, withAccount(route.schema, sent, options.accountId));
   }
 
   return { tools, call };

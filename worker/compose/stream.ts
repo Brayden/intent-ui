@@ -12,6 +12,7 @@ import {
   type RouteValues,
   type Source,
   type Workspace,
+  withAppParams,
 } from "../../shared/spec";
 import type { Env } from "../env";
 import { HttpError } from "../lib/http";
@@ -248,7 +249,7 @@ export class ComposeDraft {
       const current = this.workspace.pages[this.pageId];
       if (!current) return;
       page = { ...current, params: this.pageParams ?? current.params };
-      const dry = dryRunRoute(page, this.route);
+      const dry = dryRunRoute(withAppParams(this.workspace, page), this.route);
       if (dry.missing.length > 0) return;
       values = dry.values;
     }

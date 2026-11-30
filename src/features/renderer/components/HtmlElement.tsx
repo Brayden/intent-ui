@@ -1,6 +1,6 @@
 import { cn } from "@cloudflare/kumo/utils";
 import { createElement, type MouseEventHandler, type ReactNode } from "react";
-import { isSafeImageUrl, isSafeLinkUrl, type HtmlNode, type SlotNode } from "../../../../shared/spec";
+import { isSafeImageUrl, isSafeLinkUrl, type HtmlNode, type OutletNode, type SlotNode } from "../../../../shared/spec";
 import { gridStyle } from "../lib/gridStyle";
 
 /** Text and attribute values after any bindings are resolved. */
@@ -41,8 +41,8 @@ export function HtmlElement({ node, values = node, onContextMenu, children }: Ht
   return createElement(node.tag, common, ...content);
 }
 
-/** Renders a layout slot's container; blocks are passed in as children. */
-export function SlotElement({ node, onContextMenu, children }: { node: SlotNode; onContextMenu?: MouseEventHandler; children: ReactNode }) {
+/** Renders a layout slot's container (blocks are passed in as children), or an app shell's outlet (the page). */
+export function SlotElement({ node, onContextMenu, children }: { node: SlotNode | OutletNode; onContextMenu?: MouseEventHandler; children: ReactNode }) {
   const grid = gridStyle(node.grid);
   return (
     <div className={cn(node.className, grid.className) || undefined} style={grid.style} onContextMenu={onContextMenu}>

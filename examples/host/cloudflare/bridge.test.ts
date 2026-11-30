@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { PAGE_TOOL_DESCRIPTION_LIMIT, PageToolSchema } from "../../../shared/api/pageTools";
-import { describeTool, withAccount } from "./bridge";
+import { withAccount, withInput } from "./args";
+import { describeTool } from "./bridge";
 
 describe("describeTool", () => {
   it("keeps the guide first and fits a long upstream description in the limit", () => {
@@ -23,8 +24,35 @@ describe("withAccount", () => {
     expect(withAccount(schema, { code: "x" }, "acc")).toEqual({ code: "x", account_id: "acc" });
   });
 
+  it("uses the site's account while an app-wide account param is unset", () => {
+    expect(withAccount(schema, { code: "x", account_id: null }, "acc")).toEqual({ code: "x", account_id: "acc" });
+    expect(withAccount(schema, { code: "x", account_id: "" }, "acc")).toEqual({ code: "x", account_id: "acc" });
+  });
+
   it("keeps an account the model chose, and leaves tools without account_id alone", () => {
     expect(withAccount(schema, { account_id: "other" }, "acc")).toEqual({ account_id: "other" });
     expect(withAccount({ type: "object", properties: { query: {} } }, { query: "q" }, "acc")).toEqual({ query: "q" });
+  });
+});
+
+describe("withInput", () => {
+  /** Runs the code Cloudflare would get (here: plain JavaScript, no API). */
+  const run = (code: unknown) => (0, eval)(String(code))() as Promise<unknown>;
+
+  it("hands the page's values to the code as its parameter", async () => {
+    const sent = withInput({ code: "async (input) => `create ${input.name} in ${input.location}`", name: "orders", location: "weur", account_id: "acc" });
+    expect(sent.account_id).toBe("acc");
+    expect(Object.keys(sent).sort()).toEqual(["account_id", "code"]);
+    expect(await run(sent.code)).toBe("create orders in weur");
+  });
+
+  it("keeps values as data, even when they look like code", async () => {
+    const name = "x'); throw new Error('injected'); ('";
+    const sent = withInput({ code: "async (input) => input.name", name });
+    expect(await run(sent.code)).toBe(name);
+  });
+
+  it("leaves calls without extra values alone", () => {
+    expect(withInput({ code: "async () => 1" })).toEqual({ code: "async () => 1" });
   });
 });

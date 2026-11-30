@@ -4,6 +4,7 @@ import {
   IAP_VERSION,
   type IapDocument,
   CreateWorkspaceRequestSchema,
+  type CreateWorkspaceResponse,
   PutTemplateRequestSchema,
   RefreshRequestSchema,
   SaveWorkspaceRequestSchema,
@@ -12,7 +13,7 @@ import {
   type SaveWorkspaceResponse,
   type WorkspaceResponse,
 } from "../../shared/api";
-import { blankWorkspace, pickRoute, workspaceTitle } from "../../shared/spec";
+import { appValues, blankApp, blankWorkspace, pickRoute, withAppParams, workspaceTitle } from "../../shared/spec";
 import { computePage, snapshotsAfter } from "../data/views";
 import { listTools } from "../connections/registry";
 import { routeResearch } from "../research/routeResearch";
@@ -49,12 +50,14 @@ export async function listWorkspaces(_request: Request, env: Env): Promise<Respo
 /** POST /api/workspaces */
 export async function createWorkspace(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request, CreateWorkspaceRequestSchema);
-  const checked = await checkWorkspace(body.spec ?? blankWorkspace(body.title), [], styles);
+  const blank = body.app ? blankApp(body.title) : blankWorkspace(body.title);
+  const checked = await checkWorkspace(body.spec ?? blank, [], styles);
   if (!("spec" in checked)) throw new HttpError(400, "Invalid workspace", checked.issues);
   const id = crypto.randomUUID();
   await store(env, id).init(JSON.stringify(checked.spec), checked.css);
   await directory(env).touch(id, workspaceTitle(checked.spec));
-  return Response.json({ id }, { status: 201 });
+  const created: CreateWorkspaceResponse = { id, app: checked.spec.shell !== undefined };
+  return Response.json(created, { status: 201 });
 }
 
 /** GET /api/workspaces/:id */
@@ -82,9 +85,12 @@ export async function refreshData(request: Request, env: Env, { id = "" }: Param
   const stored = await loadOrThrow(env, id);
   const page = stored.spec.pages[pageId];
   const resolve = routeResearch(env, store(env, id), listTools());
-  const { views } = await computePage(stored.spec, pageId, pickRoute(page, route), { resolveResearch: resolve }, blocks);
-  // Pages with params show different data per URL, so their views aren't saved as snapshots.
-  if (page && Object.keys(page.params).length === 0) await store(env, id).saveViews(JSON.stringify(snapshotsAfter(stored.views, views)));
+  const values = pickRoute(withAppParams(stored.spec, page), route);
+  const { views } = await computePage(stored.spec, pageId, values, { resolveResearch: resolve }, blocks);
+  // Pages with params show different data per URL, so their views aren't saved as snapshots; nor
+  // are views for a non-default app-wide value (e.g. another account, ADR 0025).
+  const appWide = Object.keys(appValues(stored.spec, values)).length > 0;
+  if (page && Object.keys(page.params).length === 0 && !appWide) await store(env, id).saveViews(JSON.stringify(snapshotsAfter(stored.views, views)));
   const body: RefreshResponse = { views };
   return Response.json(body);
 }
